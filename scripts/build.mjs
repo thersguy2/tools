@@ -23,7 +23,7 @@ for (const entry of await readdir('tools', { withFileTypes: true })) {
   const html = await readFile(`${dir}/index.html`, 'utf8').catch(() => '');
   const bad = html.match(/\s(?:href|src)="\/(?!\/)[^"]*"/);
   if (bad) problems.push(`${dir}/index.html: use a relative path instead of${bad[0]}`);
-  tools.push({ slug, ...meta, preview: await exists(`${dir}/preview.svg`) });
+  tools.push({ slug, ...meta });
 }
 
 if (problems.length) {
@@ -32,7 +32,7 @@ if (problems.length) {
 }
 
 tools.sort((a, b) => b.added.localeCompare(a.added) || a.name.localeCompare(b.name));
-const cards = tools.map((t) => `<li><a class="tool" href="./${t.slug}/">${t.preview ? `<img src="./${t.slug}/preview.svg" alt="">` : ''}<div><h2>${esc(t.name)}</h2><p>${esc(t.summary)}</p></div></a></li>`);
+const cards = tools.map((t) => `<li><a class="tool" href="./${t.slug}/"><h2>${esc(t.name)}</h2><p>${esc(t.summary)}</p></a></li>`);
 cards.push('<li class="empty">Room for the next one</li>');
 
 const page = await readFile('home/index.html', 'utf8');

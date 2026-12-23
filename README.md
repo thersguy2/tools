@@ -32,8 +32,7 @@ If the first run started before step 2, open it and choose **Re-run all jobs**.
    { "name": "My tool", "summary": "What it does, in one sentence.", "added": "2026-12-22" }
    ```
 
-3. Optionally add `preview.svg` (640 × 260) for its homepage card.
-4. Use relative paths (`./style.css`, `../`), because the site sits under `/REPO/`.
+3. Use relative paths (`./style.css`, `../`), because the site sits under `/REPO/`.
 
 ## Preview locally
 
