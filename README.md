@@ -38,6 +38,7 @@ Every push to `main` runs all of these on GitHub and goes live only if they pass
 | `src/styles/globals.css` | Colours, fonts and corners for every page, plus each tool's accent |
 | `src/components/page.tsx` | The pegboard and shelf header that every page uses |
 | `public/` | Files copied to the site as they are |
+| `public/images/` | One picture per ability, named after it. They belong to Jagex and come from the [RuneScape Wiki](https://runescape.wiki) |
 
 ## Add a tool
 
@@ -50,6 +51,6 @@ To add another shadcn component, run `npx shadcn@latest add dialog`. It picks up
 
 ## Private tools
 
-This repository and its site are public, so never put private code, data or game images here. Link to a private tool from
+This repository and its site are public, so never put private code, private data or game images here (the ability icons in `public/images/` are the only exception). Link to a private tool from
 `src/tools.ts` with its full address and `hidden: true`. Its card appears only after you open the site once with `#mine` at
 the end of the address (`#public` hides it again). That only keeps the page tidy, so the tool itself must require a sign-in.

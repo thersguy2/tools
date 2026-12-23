@@ -13,7 +13,7 @@ const STYLES: [string, Pair[]][] = [
 const TINT: Record<string, Pair> = { Melee: ['#b9604f', '#4c1a1c'], Ranged: ['#7f9a52', '#2c3d1b'], Magic: ['#5b8fc4', '#1c2f5c'], Defensive: ['#9a9087', '#39332f'], Constitution: ['#c2a04c', '#46340f'] }
 const SIDES: Record<string, number> = { Basic: 3, Enhanced: 4, Threshold: 4, Ultimate: 5, Utility: 6, Special: 8 }
 
-export type Ability = { index: number; name: string; label: string; short: string; light: string; dark: string; sides: number }
+export type Ability = { index: number; name: string; label: string; short: string; file: string; light: string; dark: string; sides: number }
 export type Group = { type: string; abilities: Ability[] }
 
 /** Sparse: the first 12 indexes belonged to retired icons. */
@@ -24,8 +24,11 @@ const initials = (name: string) => {
   const words = name.replace(/[^\w ]/g, '').split(' ')
   return words.length < 2 ? name.slice(0, 2) : words.map((w) => w[0].toUpperCase()).join('').slice(0, 3)
 }
+// Death's Swiftness is public/images/deaths-swiftness.png.
+const slug = (label: string) => label.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const add = (style: string, name: string, short: string, [light, dark]: Pair, sides: number) => {
-  const ability = { index: abilities.length, name, label: name === 'Basic Attack' ? `Basic Attack (${style})` : name, short, light, dark, sides }
+  const label = name === 'Basic Attack' ? `Basic Attack (${style})` : name
+  const ability = { index: abilities.length, name, label, short, file: `${slug(label)}.png`, light, dark, sides }
   abilities.push(ability)
   return ability
 }
@@ -37,6 +40,9 @@ styles.push({
 for (const [style, groups] of STYLES) {
   styles.push({ name: style, groups: groups.map(([type, names]) => ({ type, abilities: names.split('|').map((name) => add(style, name, initials(name), TINT[style], SIDES[type])) })) })
 }
+
+/** The picture that comes with the site for a saved id such as '*26'. */
+export const pictureFor = (id: string) => `../images/${abilities[+id.slice(1)]?.file}`
 
 const normalise = (text: string) =>
   text

@@ -94,6 +94,15 @@ try {
   await page.getByRole('button', { name: 'Place Onslaught' }).click()
   assert.match(await slot(4), /Onslaught/)
 
+  // Every ability has a picture on this site, and none come from anywhere else.
+  for (const name of ['Melee', 'Ranged', 'Magic', 'Defensive']) await page.getByRole('button', { name: new RegExp(`^${name}`) }).click()
+  const pictures = await page.evaluate(async () => {
+    const all = [...document.querySelectorAll('main img')].map((i) => i.src).filter((src) => !src.startsWith('data:'))
+    const ok = await Promise.all(all.map(async (src) => (await fetch(src)).headers.get('content-type') === 'image/png'))
+    return { count: new Set(all).size, bad: all.filter((src, n) => !ok[n] || !src.startsWith(`${location.origin}/images/`)) }
+  })
+  assert.deepEqual(pictures, { count: 135, bad: [] })
+
   // Bar image, sizes and layout controls.
   await page.getByRole('combobox', { name: 'Frame' }).click()
   await page.getByRole('option', { name: 'My own bar image' }).click()

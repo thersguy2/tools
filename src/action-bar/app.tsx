@@ -12,7 +12,7 @@ import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
-import { styles } from './abilities'
+import { pictureFor, styles } from './abilities'
 import { COLOURS, drawTile, FONT, geometry, ownBar, paint } from './draw'
 import { droppedFiles } from './files'
 import { bestFor, FRAMES, labelOf, LAYOUTS, N, SIZES, type Colour, type Frame, type Grid } from './state'
@@ -131,6 +131,12 @@ function Lettered({ index, fontReady }: { index: number; fontReady: boolean }) {
   return <canvas ref={canvas} width={120} height={120} className="size-11 shrink-0 rounded-sm" />
 }
 
+function Picture({ index, fontReady }: { index: number; fontReady: boolean }) {
+  const [missing, setMissing] = useState(false)
+  if (missing) return <Lettered index={index} fontReady={fontReady} />
+  return <img src={pictureFor(`*${index}`)} alt="" loading="lazy" draggable={false} onError={() => setMissing(true)} className="size-11 shrink-0 object-contain" />
+}
+
 function IconButton({ id, label, className, children }: { id: string; label: string; className?: string; children: ReactNode }) {
   return (
     <Button
@@ -165,10 +171,9 @@ function Abilities({ fontReady }: { fontReady: boolean }) {
       )}
       {styles.map((style) => {
         const all = style.groups.flatMap((g) => g.abilities)
-        const ready = all.filter((a) => bestFor(`*${a.index}`, st.shelf, icons)[0] !== '*').length
         return (
           <AccordionItem key={style.name} value={style.name}>
-            <AccordionTrigger note={`${ready} of ${all.length} icons`}>{style.name}</AccordionTrigger>
+            <AccordionTrigger note={all.length}>{style.name}</AccordionTrigger>
             <AccordionContent>
               {style.groups.map((group) => (
                 <div key={group.type}>
@@ -178,7 +183,7 @@ function Abilities({ fontReady }: { fontReady: boolean }) {
                       const icon = bestFor(`*${a.index}`, st.shelf, icons)
                       return (
                         <IconButton key={a.index} id={`*${a.index}`} label={a.label}>
-                          {icon[0] === '*' ? <Lettered index={a.index} fontReady={fontReady} /> : <img src={icons[icon].src} alt="" draggable={false} className="size-11 shrink-0 object-contain" />}
+                          {icon[0] === '*' ? <Picture index={a.index} fontReady={fontReady} /> : <img src={icons[icon].src} alt="" draggable={false} className="size-11 shrink-0 object-contain" />}
                           <span>{a.name}</span>
                         </IconButton>
                       )
@@ -200,7 +205,7 @@ function ExportNote() {
   const small = new Set(
     st.slots.slice(0, g.at.length).flatMap((slot) => {
       const image = images[slot.i]
-      return image && !icons[slot.i].src.startsWith('data:image/svg') && Math.max(image.naturalWidth, image.naturalHeight) < (st.size * 0.9 * slot.z) / 100 ? [labelOf(slot.i, icons)] : []
+      return image && !icons[slot.i]?.src.startsWith('data:image/svg') && Math.max(image.naturalWidth, image.naturalHeight) < (st.size * 0.9 * slot.z) / 100 ? [labelOf(slot.i, icons)] : []
     }),
   )
   const bar = ownBar(st, images)
@@ -287,7 +292,7 @@ export function App() {
           </Card>
           <Card>
             <h2 className="text-2xl leading-tight font-bold">Abilities</h2>
-            <p className="mb-3 text-[15px] text-muted-foreground">An icon file named after an ability, such as Soul Sap.png, replaces its lettered tile here and on the bar.</p>
+            <p className="mb-3 text-[15px] text-muted-foreground">An icon file named after an ability, such as Soul Sap.png, replaces its picture here and on the bar.</p>
             <Abilities fontReady={fontReady} />
           </Card>
         </div>
@@ -338,7 +343,7 @@ export function App() {
           </Card>
         </div>
       </main>
-      <footer className={cn(WIDE, 'pb-10')}><p className="rounded-lg bg-secondary px-5 py-3 text-[15px] text-muted-foreground">Unofficial fan tool, not affiliated with Jagex. The frame and lettered placeholders are original designs. Your work is kept in this browser; save a project file to back it up.</p></footer>
+      <footer className={cn(WIDE, 'pb-10')}><p className="rounded-lg bg-secondary px-5 py-3 text-[15px] text-muted-foreground">Unofficial fan tool, not affiliated with Jagex. Ability icons belong to Jagex and come from the RuneScape Wiki. The frames are original designs. Your work is kept in this browser; save a project file to back it up.</p></footer>
       <Toaster position="bottom-center" theme="dark" toastOptions={{ style: { background: 'var(--foreground)', color: 'var(--primary-foreground)', border: '1px solid var(--gold)', borderRadius: 'var(--radius)', fontFamily: 'var(--face)', fontSize: 16 } }} />
     </Page>
   )

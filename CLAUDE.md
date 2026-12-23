@@ -19,8 +19,9 @@ The action bar builder (`src/action-bar/`) keeps people's bars in their own brow
 
 ## This repository is public
 
-- Never commit game images, wiki icons, screenshots of the game's interface, or exported project files (they contain images). People add their own images in the browser.
-- The built-in frames and lettered tiles are original designs. Keep them that way: don't redraw the game's own bar or icons.
+- The ability icons in `public/images/` are the one exception to the next rule: the owner chose to include them. One PNG per ability, named after it (`deaths-swiftness.png`, `basic-attack-melee.png`), at the wiki's original size. Never link to pictures on the wiki or any other site.
+- Never commit other game images, screenshots of the game's interface, or exported project files (they contain images). People add their own images in the browser.
+- The built-in frames and lettered tiles (shown if a picture can't load) are original designs. Keep them that way: don't redraw the game's own bar or icons.
 - The RS Planner is a private Claude artifact. Only link to it from `src/tools.ts` with `hidden: true`; never copy its code or data here.
 
 ## Conventions
@@ -34,6 +35,7 @@ The action bar builder (`src/action-bar/`) keeps people's bars in their own brow
 - The components in `src/components/ui/` are customised. Don't let the shadcn CLI overwrite them.
 - Homepage cards are text only, with no preview images.
 - Exports are always transparent. New slots have blank keybinds.
+- An ability on a bar is saved as its index and drawn from `public/images/`. Pictures people add themselves win over the built-in ones. A new ability needs its PNG too.
 - When behaviour changes, update `scripts/smoke.mjs` to match.
 
 ## Known gaps

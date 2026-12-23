@@ -4,7 +4,7 @@ export const N = 14
 export const FRAMES = { own: 'My own bar image', plum: 'Plum steel', chalk: 'Chalk', ink: 'Flat ink', tide: 'Tideglass', custom: 'Solid colour', none: 'No frame, slots only' }
 export type Frame = keyof typeof FRAMES
 export type Colour = 'red' | 'cyan'
-/** i: '' (empty), '*12' (a lettered ability tile) or the id of an added icon. k: keybind. z: zoom %. */
+/** i: '' (empty), '*12' (an ability's built-in picture, or its lettered tile until that loads) or the id of an added icon. k: keybind. z: zoom %. */
 export type Slot = { i: string; k: string; z: number }
 /** Where the slots sit on an uploaded bar image, as fractions of its width (y: of its height). */
 export type Grid = { x: number; y: number; s: number; p: number }
@@ -27,7 +27,7 @@ export const fresh = (): State => ({
 
 export const labelOf = (id: string, icons: Icons) => (!id ? 'empty' : id[0] === '*' ? (abilities[+id.slice(1)]?.label ?? 'unknown') : (icons[id]?.name ?? 'missing icon'))
 
-/** The newest added icon for a lettered tile, or the tile itself. */
+/** The newest added icon for an ability, or its built-in one. */
 export function bestFor(id: string, shelf: string[], icons: Icons) {
   if (id[0] !== '*') return id
   const index = +id.slice(1)

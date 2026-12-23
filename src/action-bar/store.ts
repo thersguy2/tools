@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
-import { abilities, abilityFor } from './abilities'
+import { abilities, abilityFor, pictureFor } from './abilities'
 import { exportPng } from './draw'
 import { download, readIcons, readImage, type Added } from './files'
-import { bestFor, fresh, GRID, labelOf, N, readProject, type Icons, type Images, type State } from './state'
+import { bestFor, fresh, GRID, labelOf, loadImage, N, readProject, type Icons, type Images, type State } from './state'
 
 type Snapshot = { st: State; icons: Icons; images: Images; selected: number; canUndo: boolean; canRedo: boolean }
 
@@ -18,8 +18,18 @@ let lastTime = 0
 let snapshot: Snapshot = { st, icons, images, selected, canUndo: false, canRedo: false }
 const listeners = new Set<() => void>()
 
+// Built-in pictures on the bar load when first needed. They stay out of `icons`, so they are never saved.
+const pictures = new Map<string, Promise<void>>()
+function loadPictures() {
+  for (const { i } of st.slots) {
+    if (i[0] !== '*' || pictures.has(i)) continue
+    pictures.set(i, loadImage(pictureFor(i)).then((image) => { images = { ...images, [i]: image }; emit() }, () => { /* the lettered tile stays */ }))
+  }
+}
+
 function emit() {
   if (selected >= st.bars * N) selected = 0
+  loadPictures()
   snapshot = { st, icons, images, selected, canUndo: past.length > 0, canRedo: next.length > 0 }
   for (const listener of listeners) listener()
 }
@@ -132,6 +142,7 @@ export async function setBarImage(file: File) {
 export async function exportBar() {
   const working = toast.loading('Rendering…')
   const { size } = st
+  await Promise.all(pictures.values())
   const blob = await exportPng(st, images).catch(() => null)
   if (!blob) return void toast('This browser could not render an image that large. Choose a smaller slot size.', { id: working })
   download(`action-bar-${size}px.png`, blob)

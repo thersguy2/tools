@@ -125,7 +125,7 @@ function drawSlot(x: Ctx, st: State, images: Images, slot: Slot, X: number, Y: n
     rounded(x, X + e, Y + e, w, w, r - e)
     x.clip()
     const image = images[slot.i]
-    if (slot.i[0] === '*') drawTile(x, +slot.i.slice(1), X + e, Y + e, w, slot.z / 100)
+    if (!image && slot.i[0] === '*') drawTile(x, +slot.i.slice(1), X + e, Y + e, w, slot.z / 100)
     else if (image) {
       const [a, b] = [image.naturalWidth || 512, image.naturalHeight || 512]
       const k = (w * slot.z) / 100 / Math.max(a, b)
