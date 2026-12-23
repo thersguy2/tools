@@ -20,6 +20,14 @@ The action bar builder (`src/action-bar/`) keeps people's bars in their own brow
 - The builder can be installed as an app (`public/app/action-bar-builder.webmanifest`). Never change its `id`, `start_url` or `scope`: installed copies would stop matching.
 - `src/sw.js` lets it open offline. It may only delete its own `shelf-site-` caches, and must never touch IndexedDB. Pages ask the site first, so updates show straight away.
 
+The voiceover trimmer (`src/voiceover/`) remembers each recording's transcript and cuts, never its audio.
+
+- Keep its IndexedDB names: database `voiceover-trimmer`, store `s`, key `file name|size`. `Saved` in `saved.ts` is the format; new fields need a default.
+- `readScript` reads what Script desk's "Copy as text" gives (`## 4:10 | Name`, `Notes:`, `Script:`), and `readBackup` its backup file. Script desk is a private Claude artifact: never copy its code or scripts here.
+- Recordings must never be uploaded. Only the speech model is downloaded.
+- Its speech engine and worker are left out of `sw.js` (`HEAVY` in `vite.config.ts`), so installing the builder stays small.
+- Never commit anyone's recordings. The checks make their own tones and made-up transcripts.
+
 ## This repository is public
 
 - The ability icons in `public/images/` are the one exception to the next rule: the owner chose to include them. One PNG per ability, named after it (`deaths-swiftness.png`, `basic-attack-melee.png`), at the wiki's original size. Never link to pictures on the wiki or any other site.

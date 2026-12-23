@@ -34,6 +34,8 @@ Every push to `main` runs all of these on GitHub and goes live only if they pass
 | `pages/index.html`, `pages/main.tsx` | The homepage |
 | `pages/<name>/` | One tool, served at `/<name>/` |
 | `src/action-bar/` | The action bar builder |
+| `src/voiceover/` | The voiceover trimmer |
+| `scripts/voiceover.mjs` | Checks how the trimmer picks takes and cuts audio. `npm run smoke` runs it |
 | `src/components/ui/` | The shadcn components, restyled |
 | `src/styles/globals.css` | Colours, fonts and corners for every page, plus each tool's accent |
 | `src/components/page.tsx` | The pegboard and shelf header that every page uses |
@@ -50,6 +52,14 @@ Open https://thersguy2.github.io/tools/action-bar-builder/ first.
 
 Chrome and Edge apps share the bar saved in that browser. A Safari app starts empty, so press **Save project file** in Safari
 first, then **Open project or layout** in the app. The app updates itself when the site changes.
+
+## Voiceover trimmer
+
+Open a raw recording and its gaps are trimmed straight away. **Find retakes** then turns the speech into words, compares them with the script and keeps one good take of each line.
+
+- The recording never leaves the computer. The speech model (Whisper) comes from huggingface.co the first time and runs in the browser. Chrome or Edge is much faster, because they can use the graphics card.
+- For a script from Script desk, use **More**, then **Copy as text**, and paste it in. Its notes and [cues] are ignored, and its sections become markers.
+- **Finished WAV** copies the kept audio unchanged. **Audition session** is Final Cut Pro XML, which Audition and Premiere open. Keep it in the same folder as the recording.
 
 ## Add a tool
 

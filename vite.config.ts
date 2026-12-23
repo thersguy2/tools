@@ -17,6 +17,9 @@ for (const entry of readdirSync(at('./pages'), { withFileTypes: true })) {
 // Runs in every page's <head>, so a dark page never flashes light first.
 const setMode = `{let m;try{m=localStorage.getItem('shelf-mode')}catch{}document.documentElement.dataset.mode=m||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}`
 
+// The voiceover trimmer's speech engine is over 25 MB, so nobody downloads it just by installing the action bar builder.
+const HEAVY = /^(ort-wasm|worker)-/
+
 // Writes dist/sw.js: src/sw.js plus the list of files to keep for offline use. A changed file makes a new version.
 const offline: Plugin = {
   name: 'offline',
@@ -24,7 +27,7 @@ const offline: Plugin = {
   closeBundle() {
     const dist = at('./dist/')
     const files = readdirSync(dist, { recursive: true, withFileTypes: true })
-      .filter((f) => f.isFile() && f.name !== 'sw.js' && !f.name.startsWith('.'))
+      .filter((f) => f.isFile() && f.name !== 'sw.js' && !f.name.startsWith('.') && !HEAVY.test(f.name))
       .map((f) => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').slice(dist.length).replace(/^\/+/, '')).sort()
     const hash = createHash('sha256').update(readFileSync(at('./src/sw.js')))
     const fonts = new Set<string>()
@@ -47,5 +50,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), { name: 'mode', transformIndexHtml: () => [{ tag: 'script', children: setMode, injectTo: 'head-prepend' }] }, offline],
   resolve: { alias: { '@': at('./src') } },
   server: { fs: { allow: [at('.')] } },
+  worker: { format: 'es' },
   build: { outDir: at('./dist'), emptyOutDir: true, rollupOptions: { input } },
 })

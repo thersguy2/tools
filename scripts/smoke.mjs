@@ -3,10 +3,15 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkAudio, checkTakes, say, tones } from './voiceover.mjs'
+
+checkTakes()
+await checkAudio()
 
 const server = await preview({ preview: { port: 4173, strictPort: true } })
 const site = 'http://localhost:4173/'
-const browser = await chromium.launch()
+// CHROMIUM can name a browser that is already installed, instead of Playwright's own download.
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined })
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -29,10 +34,10 @@ try {
 
   // Homepage: private links stay hidden until #mine.
   await page.goto(site)
-  assert.equal(await page.locator('main a').count(), 1)
+  assert.equal(await page.locator('main a').count(), 2)
   await shot('home')
   await page.goto(`${site}#mine`)
-  await page.locator('main a').nth(1).waitFor()
+  await page.locator('main a').nth(2).waitFor()
   await page.locator('main a').first().hover()
   await page.waitForTimeout(400)
   await shot('home-mine-hover')
@@ -137,14 +142,64 @@ try {
   await page.locator('[data-slot-index="0"][aria-label*="Soul Sap"]').waitFor()
   await shot('builder')
 
+  // Voiceover trimmer: gaps go as soon as a recording opens, and the export is a shorter WAV.
+  await page.goto(`${site}voiceover-trimmer/`)
+  await shot('voiceover-empty')
+  const recording = { name: 'Ep 4.wav', mimeType: 'audio/wav', buffer: tones([false, false, true, true, false, false, false, false, true, false, false, true, true, false], 44100, 24) }
+  await choose('audio', recording)
+  await page.getByText('0:07 down to 0:04').waitFor()
+  const cut = await save('Finished WAV')
+  assert.equal(cut.name, 'Ep 4 trimmed.wav')
+  assert.ok(cut.data.length < recording.buffer.length * 0.7)
+  await page.getByRole('button', { name: 'Play the result' }).click()
+  await page.getByRole('button', { name: 'Stop' }).waitFor()
+  await page.getByRole('button', { name: 'Play the result' }).waitFor({ timeout: 10000 })
+
+  // A finished transcript is remembered for the same recording, and every cut can be changed back.
+  await page.evaluate(([key, phrases]) => new Promise((resolve) => {
+    const open = indexedDB.open('voiceover-trimmer', 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('s')
+    open.onsuccess = () => {
+      const write = open.result.transaction('s', 'readwrite')
+      const pieces = phrases.map((p, i) => ({ ...p, cut: i === 0, reason: i ? undefined : 'retake', check: i === 2 ? 'off' : undefined, section: -1 }))
+      write.objectStore('s').put({ v: 1, at: 1, script: '# Ep 4\n\n## 4:10 | Mining\nScript:\nThe Heralds of Crimson quest. A line never said.', phrases, pieces, missing: [], pause: 0.4, quiet: 0 }, key)
+      write.oncomplete = () => { open.result.close(); resolve() }
+    }
+  }), [`Ep 4.wav|${recording.buffer.length}`, say('The Heralds of', 'The Heralds of Crimson quest.', 'Something else').map((p) => ({ ...p }))])
+  await page.reload()
+  await choose('audio', recording)
+  const parts = page.locator('[data-piece]')
+  await parts.nth(2).waitFor()
+  assert.equal(await page.locator('[data-piece][data-cut=true]').count(), 1)
+  await page.getByRole('switch', { name: 'Keep The Heralds of', exact: true }).click()
+  assert.equal(await page.locator('[data-piece][data-cut=true]').count(), 0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  assert.equal(await page.locator('[data-piece][data-cut=true]').count(), 1)
+  await parts.nth(1).getByRole('button', { name: 'Crimson', exact: true }).click()
+  assert.equal(await parts.count(), 4)
+  await page.getByRole('button', { name: 'Suggest cuts again' }).click()
+  await page.getByText('A line never said.', { exact: true }).waitFor()
+  assert.equal(await parts.count(), 3)
+  const session = await save('Audition session (XML)')
+  assert.equal(session.name, 'Ep 4 for Audition.xml')
+  assert.equal(await page.evaluate((x) => new DOMParser().parseFromString(x, 'application/xml').querySelectorAll('clipitem').length, session.data.toString()), 2)
+  await page.waitForTimeout(4500)
+  await shot('voiceover')
+  await page.getByRole('button', { name: 'Dark mode' }).click()
+  await shot('voiceover-dark')
+  await page.getByRole('button', { name: 'Light mode' }).click()
+
   // Nothing pushes a phone screen sideways.
   await page.setViewportSize({ width: 360, height: 740 })
-  for (const path of ['', 'action-bar-builder/']) {
+  for (const path of ['', 'action-bar-builder/', 'voiceover-trimmer/']) {
     await page.goto(site + path)
     await page.waitForTimeout(500)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `/${path} is too wide for a phone`)
   }
-  await shot('builder-phone')
+  await choose('audio', recording)
+  await parts.first().waitFor()
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'The voiceover trimmer is too wide for a phone')
+  await shot('voiceover-phone')
 
   // It can be installed as an app, and then opens without the internet.
   await page.goto(`${site}action-bar-builder/`)
