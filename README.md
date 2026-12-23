@@ -35,7 +35,8 @@ Every push to `main` runs all of these on GitHub and goes live only if they pass
 | `pages/<name>/` | One tool, served at `/<name>/` |
 | `src/action-bar/` | The action bar builder |
 | `src/components/ui/` | The shadcn components, restyled |
-| `src/styles/globals.css` | Colours, fonts and corners for the two themes, `shelf` and `bench` |
+| `src/styles/globals.css` | Colours, fonts and corners for every page, plus each tool's accent |
+| `src/components/page.tsx` | The pegboard and shelf header that every page uses |
 | `public/` | Files copied to the site as they are |
 
 ## Add a tool

@@ -26,8 +26,10 @@ The action bar builder (`src/action-bar/`) keeps people's bars in their own brow
 ## Conventions
 
 - Use relative links and asset paths, because the site is served under `/tools/`.
-- Colours, fonts and corners come from the tokens in `src/styles/globals.css`: theme `shelf` (light blue pegboard) for the homepage, `bench` (dark wine) for tools.
-- Clickable things highlight in gold on hover (`--gold`) and need a visible keyboard focus.
+- Every page looks like part of the homepage: light blue pegboard, white cards, the same font and shelf header (`src/components/page.tsx`). Colours, fonts and corners come from the tokens in `src/styles/globals.css`.
+- A tool may have one muted accent of its own (`--primary`, set by `data-theme` on `<html>`). The action bar builder's is a soft wine. Don't bring back full dark wine pages.
+- The builder still loads Alegreya Sans because exported tiles and keybinds are drawn with it. Changing it changes people's exports.
+- Clickable things get a quiet highlight on hover: a thin soft gold edge (`--gold`) and at most a faint cream fill, no thick rings or glow. Use `--gold-ink` for gold text. They also need a visible keyboard focus.
 - The components in `src/components/ui/` are customised. Don't let the shadcn CLI overwrite them.
 - Homepage cards are text only, with no preview images.
 - Exports are always transparent. New slots have blank keybinds.

@@ -21,7 +21,7 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
 export function SelectContent({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Content>) {
   return (
     <SelectPrimitive.Portal>
-      <SelectPrimitive.Content position="popper" sideOffset={6} className={cn('z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-lg border-2 border-gold bg-popover text-popover-foreground shadow-xl', className)} {...props}>
+      <SelectPrimitive.Content position="popper" sideOffset={6} className={cn('z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-lg border border-gold bg-popover text-popover-foreground shadow-xl', className)} {...props}>
         <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
@@ -30,7 +30,7 @@ export function SelectContent({ className, children, ...props }: ComponentProps<
 export function SelectItem({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Item>) {
   return (
     <SelectPrimitive.Item className={cn('relative flex min-h-10 items-center rounded-sm py-1.5 pr-3 pl-9 text-base outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground', className)} {...props}>
-      <SelectPrimitive.ItemIndicator className="absolute left-3"><Check className="size-4 text-gold" /></SelectPrimitive.ItemIndicator>
+      <SelectPrimitive.ItemIndicator className="absolute left-3"><Check className="size-4 text-gold-ink" /></SelectPrimitive.ItemIndicator>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   )

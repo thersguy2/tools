@@ -1,6 +1,7 @@
 import { Download, FolderOpen, FolderPlus, ImagePlus, Redo2, Save, Trash2, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Toaster } from 'sonner'
+import { Page, WIDE } from '@/components/page'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -100,7 +101,7 @@ function Stage({ fontReady }: { fontReady: boolean }) {
     else if (dragged && dragged.from !== slot) builder.swap(dragged.from, slot)
   }
   return (
-    <div className="checker overflow-x-auto border-y px-[max(16px,3vw)] py-9">
+    <div className="checker overflow-x-auto rounded-lg border-8 border-white px-4 py-8 shadow-[0_1px_2px_#35597833,0_10px_24px_#35597829]">
       <div ref={stage} className="min-w-0">
         <div data-testid="bar" className="relative mx-auto" style={{ width: g.W * unit, height: g.H * unit }}>
           <canvas ref={canvas} aria-hidden className="block size-full" />
@@ -259,26 +260,20 @@ export function App() {
     }
   }, [])
 
-  const wide = 'mx-auto max-w-[1240px] px-[max(16px,3vw)]'
   return (
-    <>
-      <header className={cn(wide, 'flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-5 pb-4')}>
-        <div>
-          <a href="../" className="text-muted-foreground underline underline-offset-4 hover:text-gold">All tools</a>
-          <h1 className="text-[clamp(32px,5vw,46px)] leading-[1.1] font-semibold">Action bar builder</h1>
-          <p className="text-muted-foreground">Pick a slot, then pick an icon. Or drag icons straight in.</p>
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          <Button disabled={!canUndo} onClick={builder.undo}><Undo2 />Undo</Button>
-          <Button disabled={!canRedo} onClick={builder.redo}><Redo2 />Redo</Button>
-          <Button onClick={builder.clearBar}><Trash2 />Clear bar</Button>
-        </div>
-      </header>
-      <Stage fontReady={fontReady} />
-      <main className={cn(wide, 'grid gap-x-11 gap-y-7 pt-7 pb-11 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]')}>
-        <div className="min-w-0 space-y-7">
-          <section>
-            <h2 className="mb-3 text-[25px] leading-tight font-semibold">Your icons</h2>
+    <Page
+      back title="Action bar builder" summary="Pick a slot, then pick an icon. Or drag icons straight in."
+      actions={<>
+        <Button disabled={!canUndo} onClick={builder.undo}><Undo2 />Undo</Button>
+        <Button disabled={!canRedo} onClick={builder.redo}><Redo2 />Redo</Button>
+        <Button onClick={builder.clearBar}><Trash2 />Clear bar</Button>
+      </>}
+    >
+      <div className={cn(WIDE, 'pt-10')}><Stage fontReady={fontReady} /></div>
+      <main className={cn(WIDE, 'grid gap-6 pt-6 pb-8 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]')}>
+        <div className="min-w-0 space-y-6">
+          <Card>
+            <h2 className="mb-3 text-2xl leading-tight font-bold">Your icons</h2>
             <div
               className={cn('space-y-3 rounded-lg border-2 border-dashed p-4', over && 'border-gold bg-accent')}
               onDragOver={() => setOver(true)} onDragLeave={() => setOver(false)}
@@ -289,16 +284,16 @@ export function App() {
               </div>
               <p className="text-[15px] text-muted-foreground">You can also drop images, a folder or a Safari .webarchive here. From a folder or archive, only images named after an ability are added; if none match, all are.</p>
             </div>
-          </section>
-          <section>
-            <h2 className="text-[25px] leading-tight font-semibold">Abilities</h2>
+          </Card>
+          <Card>
+            <h2 className="text-2xl leading-tight font-bold">Abilities</h2>
             <p className="mb-3 text-[15px] text-muted-foreground">An icon file named after an ability, such as Soul Sap.png, replaces its lettered tile here and on the bar.</p>
             <Abilities fontReady={fontReady} />
-          </section>
+          </Card>
         </div>
-        <div className="min-w-0 space-y-7">
+        <div className="min-w-0 space-y-6">
           <Card className="space-y-2">
-            <h2 data-testid="slot-title" className="mb-3 text-[25px] leading-tight font-semibold">
+            <h2 data-testid="slot-title" className="mb-3 text-2xl leading-tight font-bold">
               {st.bars > 1 ? `Bar ${Math.floor(selected / N) + 1}, slot ` : 'Slot '}{(selected % N) + 1}{slot.i && `: ${labelOf(slot.i, icons)}`}
             </h2>
             <Field label="Keybind" htmlFor="key"><Input id="key" maxLength={5} autoComplete="off" value={slot.k} onChange={(e) => { const k = e.target.value; builder.edit((d) => { d.slots[selected].k = k }, `k${selected}`) }} /></Field>
@@ -308,8 +303,8 @@ export function App() {
               {slot.i && slot.i[0] !== '*' && <Button onClick={builder.forgetIcon}>Remove icon from list</Button>}
             </div>
           </Card>
-          <section className="space-y-3">
-            <h2 className="text-[25px] leading-tight font-semibold">Export</h2>
+          <Card className="space-y-3">
+            <h2 className="text-2xl leading-tight font-bold">Export</h2>
             <Choice label="Slot size" value={String(st.size)} options={SIZES.map((s) => [String(s), `${s} px`])} onChange={(v) => builder.edit((d) => { d.size = +v })} />
             <ExportNote />
             <div className="flex flex-wrap gap-2.5">
@@ -317,9 +312,9 @@ export function App() {
               <Button onClick={builder.saveProject}><Save />Save project file</Button>
               <FileButton name="project" accept=".json,application/json" onFiles={([file]) => void builder.openProject(file)}><FolderOpen />Open project or layout</FileButton>
             </div>
-          </section>
-          <section className="space-y-2">
-            <h2 className="mb-3 text-[25px] leading-tight font-semibold">Bar style</h2>
+          </Card>
+          <Card className="space-y-2">
+            <h2 className="mb-3 text-2xl leading-tight font-bold">Bar style</h2>
             <Choice label="Bars" value={String(st.bars)} options={[1, 2, 3, 4, 5].map((n) => [String(n), String(n)])} onChange={(v) => builder.edit((d) => { d.bars = +v })} />
             <Choice label="Layout" disabled={own} value={String(st.layout)} options={Object.entries(LAYOUTS).reverse()} onChange={(v) => builder.edit((d) => { d.layout = +v })} />
             <Choice label="Frame" value={st.frame} options={Object.entries(FRAMES)} onChange={(v) => builder.edit((d) => { d.frame = v as Frame; if (v === 'tide') Object.assign(d, { round: 32, gap: 12 }) })} />
@@ -340,11 +335,11 @@ export function App() {
             <Toggle id="revo" label="Revolution" note="Gold outline on the filled slots" checked={st.revo} onChange={(on) => builder.edit((d) => { d.revo = on })} />
             <Toggle id="keys" label="Show keybinds" checked={st.keys} onChange={(on) => builder.edit((d) => { d.keys = on })} />
             <Toggle id="smooth" label="Smooth scaling" note="Turn off for crisp pixel art" checked={st.smooth} onChange={(on) => builder.edit((d) => { d.smooth = on })} />
-          </section>
+          </Card>
         </div>
       </main>
-      <footer className={cn(wide, 'pb-8 text-[15px] text-muted-foreground')}>Unofficial fan tool, not affiliated with Jagex. The frame and lettered placeholders are original designs. Your work is kept in this browser; save a project file to back it up.</footer>
-      <Toaster position="bottom-center" theme="dark" toastOptions={{ style: { background: 'var(--foreground)', color: 'var(--primary-foreground)', border: '2px solid var(--gold)', borderRadius: 'var(--radius)', fontFamily: 'var(--face)', fontSize: 16 } }} />
-    </>
+      <footer className={cn(WIDE, 'pb-10')}><p className="rounded-lg bg-secondary px-5 py-3 text-[15px] text-muted-foreground">Unofficial fan tool, not affiliated with Jagex. The frame and lettered placeholders are original designs. Your work is kept in this browser; save a project file to back it up.</p></footer>
+      <Toaster position="bottom-center" theme="dark" toastOptions={{ style: { background: 'var(--foreground)', color: 'var(--primary-foreground)', border: '1px solid var(--gold)', borderRadius: 'var(--radius)', fontFamily: 'var(--face)', fontSize: 16 } }} />
+    </Page>
   )
 }

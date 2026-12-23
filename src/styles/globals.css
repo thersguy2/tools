@@ -3,7 +3,7 @@
 @source '../';
 @source '../../pages';
 
-/* Two themes share one set of shadcn tokens: "shelf" (homepage) and "bench" (tools). Set data-theme on <html>. */
+/* Every page shares the homepage's look ("shelf"). A tool's data-theme on <html> only changes its accent, --primary. */
 :root {
   color-scheme: light;
   --background: #cfe2f0;
@@ -18,41 +18,21 @@
   --secondary-foreground: #1d3f5e;
   --muted: #e3eff8;
   --muted-foreground: #47677f;
-  --accent: #fff6d9;
+  --accent: #fffaeb;
   --accent-foreground: #1d3f5e;
   --border: #a3c0d6;
   --input: #a3c0d6;
   --ring: #1f6fa8;
-  --gold: #e0ac2b;
+  /* Gold for hover edges, and a darker one that stays readable as text. */
+  --gold: #dcbc6c;
+  --gold-ink: #7d5c14;
   --edge: #a3c0d6;
   --radius: 0.875rem;
   --face: 'Familjen Grotesk', system-ui, sans-serif;
   --face-display: 'Familjen Grotesk', system-ui, sans-serif;
 }
 :root[data-theme='bench'] {
-  color-scheme: dark;
-  --background: #35141f;
-  --foreground: #f7ece6;
-  --card: #250c15;
-  --card-foreground: #f7ece6;
-  --popover: #4b2130;
-  --popover-foreground: #f7ece6;
-  --primary: #ff9b86;
-  --primary-foreground: #2a0c14;
-  --secondary: #4b2130;
-  --secondary-foreground: #f7ece6;
-  --muted: #431b29;
-  --muted-foreground: #d9bdbd;
-  --accent: #5a3a26;
-  --accent-foreground: #fff3d6;
-  --border: #80505f;
-  --input: #80505f;
-  --ring: #ffffff;
-  --gold: #e6b84a;
-  --edge: #1e0a11;
-  --radius: 0.5rem;
-  --face: 'Alegreya Sans', system-ui, sans-serif;
-  --face-display: Grenze, Georgia, serif;
+  --primary: #85495b;
 }
 
 @theme inline {
@@ -74,6 +54,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
   --color-edge: var(--edge);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -94,7 +75,7 @@
   background-size: 32px 32px;
 }
 @utility checker {
-  background: repeating-conic-gradient(#1e0a11 0 25%, #2a1019 0 50%) 0 0 / 24px 24px;
+  background: repeating-conic-gradient(#e3edf5 0 25%, #f3f8fc 0 50%) 0 0 / 24px 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {
