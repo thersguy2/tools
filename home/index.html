@@ -15,8 +15,8 @@ h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0 0 8px;letter-spacing
 ul{list-style:none;margin:0;padding:64px 0 72px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:52px 32px}
 li{position:relative}
 li:not(.empty)::before{content:"";position:absolute;z-index:1;left:50%;top:-15px;width:12px;height:28px;margin-left:-6px;border-radius:6px;background:linear-gradient(90deg,#fff,#9db8cc);box-shadow:0 2px 4px #35597855}
-a.tool{display:block;height:100%;min-height:136px;padding:28px 24px 24px;background:#fff;color:var(--ink);text-decoration:none;border-radius:14px;box-shadow:0 1px 2px #35597833,0 10px 24px #35597829;transition:transform .15s,box-shadow .15s}
-a.tool:hover{transform:translateY(-3px);box-shadow:0 2px 3px #35597833,0 16px 32px #3559783d}a.tool:focus-visible{outline:3px solid #1f6fa8;outline-offset:4px}
+a.tool{display:block;height:100%;min-height:136px;padding:28px 24px 24px;background:#fff;color:var(--ink);text-decoration:none;border-radius:14px;box-shadow:0 1px 2px #35597833,0 10px 24px #35597829;transition:transform .15s,box-shadow .15s,background-color .15s}
+a.tool:hover,a.tool:focus-visible{transform:translateY(-3px);background:#fff6d9;box-shadow:0 0 0 3px #e0ac2b,0 14px 30px #b9851a52}a.tool:focus-visible{outline:3px solid #1f6fa8;outline-offset:6px}a.tool:active{transform:none;background:#ffedb8}
 h2{font-size:24px;line-height:1.15;margin:0 0 6px}
 .empty{border:2px dashed #7fa5c0;border-radius:14px;min-height:136px;display:grid;place-items:center;color:var(--soft);font-weight:500}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
