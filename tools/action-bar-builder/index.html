@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Action bar builder</title>
+<meta name="claude:search" content="A template builder for game action bars, sized for RuneScape 3's 14-slot layout. Import ability and spell icons, place them in blank slots, use named placeholders for Necromancy, melee, ranged, magic and defensive abilities, edit keybinds and frame style, then export a sharp transparent PNG. Dark wine-coloured workshop look with an original frame design. Also called a hotbar maker, ability bar or rotation bar template.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#35141f;--deep:#250c15;--up:#4b2130;--line:#80505f;--ink:#f7ece6;--soft:#d9bdbd;--hot:#ff9b86}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Grenze,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:25px;margin-bottom:12px}p{margin:0}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button,select,input[type=text]{min-height:44px;background:var(--up);border:1px solid var(--line);border-radius:6px;padding:6px 14px}
+button{cursor:pointer}button:hover{border-color:var(--hot)}button:disabled{opacity:.45;cursor:default}
+.go{background:var(--hot);border-color:var(--hot);color:#2a0c14;font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot)}input[type=color]{width:64px;height:44px;padding:3px;background:var(--up);border:1px solid var(--line);border-radius:6px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.note{color:var(--soft);font-size:15px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding-block:22px 16px}header .w{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:end}
+#stage{background:repeating-conic-gradient(#1e0a11 0 25%,#2a1019 0 50%) 0 0/24px 24px;border-block:1px solid var(--line);overflow-x:auto;padding:36px max(16px,3vw)}
+#bar{position:relative;margin:auto}#bar canvas{display:block;width:100%;height:100%}
+#bar button{position:absolute;min-height:0;padding:0;background:none;border:2px solid transparent;border-radius:6px}
+#bar button:hover,#bar button.over{border-color:var(--hot)}#bar button.on{border-color:#fff;box-shadow:0 0 0 2px var(--hot)}
+#msg{position:fixed;z-index:5;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#2a0c14;border-radius:6px;padding:10px 16px}#msg:empty{display:none}main{padding-top:28px!important}
+</style>
+<header><div class="w"><div><a href="../" style="color:var(--soft)">All tools</a><h1>Action bar builder</h1><p class="note">Pick a slot, then pick an icon. Or drag icons straight in.</p></div>
+<div class="row"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="clear">Clear bar</button></div></div></header>
+<div id="stage"><div id="bar"><canvas id="cv" aria-hidden="true"></canvas><div id="hits"></div></div></div>
+<div class="w"><p id="msg" class="note" role="status"></p></div>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px 44px;padding-block:14px 44px}
+#drop{border:2px dashed var(--line);border-radius:8px;padding:16px;margin-bottom:16px}#drop.over{border-color:var(--hot);background:var(--up)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-block:8px 18px}
+.shelf button{padding:4px;aspect-ratio:1;position:relative}.shelf img,.shelf canvas{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+#slot{background:var(--deep);border-radius:8px;padding:16px;margin-top:4px}
+.f{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 12px;align-items:center}.f+.f{margin-top:8px}
+section+section{margin-top:28px}
+@media(max-width:680px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="w"><div>
+<section><h2>Your icons</h2>
+<div id="drop"><div class="row"><button id="add" class="go">Add icon files</button><button id="addf">Add a folder</button><span class="note">or drop images, a folder or a Safari .webarchive here. From a folder or archive, only images named after an ability are added; if none match, all are.</span></div><input id="files" type="file" multiple hidden><input id="folder" type="file" webkitdirectory hidden></div>
+<details id="d-mine" hidden><summary>All added icons (<span id="count">0</span>)</summary><div id="mine" class="shelf"></div></details>
+<p class="note" id="none">Nothing added yet. For the sharpest export, use SVGs or icons at least as large as your export size.</p></section>
+<style>details{border-top:1px solid var(--line)}summary{cursor:pointer;min-height:48px;padding:11px 4px;font-weight:700;font-size:18px}summary:hover{color:var(--hot)}details[open]{padding-bottom:18px}h3{font-size:16px;margin:12px 0 8px;color:var(--soft)}.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.names button{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 5px;text-align:left;line-height:1.15}.names img,.names canvas{width:44px;height:44px;flex:none;object-fit:contain;pointer-events:none}</style>
+<section><h2>Abilities</h2><p class="note" style="margin-bottom:12px">Add an icon file named after an ability, such as Soul Sap.png, and it replaces the lettered tile here and on the bar.</p>
+<details id="d-Necromancy" open><summary>Necromancy</summary><div id="c-Necromancy"></div></details>
+<details id="d-Melee"><summary>Melee</summary><div id="c-Melee"></div></details>
+<details id="d-Ranged"><summary>Ranged</summary><div id="c-Ranged"></div></details>
+<details id="d-Magic"><summary>Magic</summary><div id="c-Magic"></div></details>
+<details id="d-Defensive"><summary>Defensive</summary><div id="c-Defensive"></div></details>
+</section>
+
+
+
+</div><div>
+<section id="slot"><h2 id="sname">Slot 1</h2>
+<div class="f"><label for="key">Keybind</label><input id="key" type="text" maxlength="5" autocomplete="off"></div>
+<div class="f"><label for="zoom">Icon zoom</label><input id="zoom" type="range" min="50" max="200" step="5"></div>
+<div class="row" style="margin-top:10px"><button id="empty">Empty slot</button><button id="forget">Remove icon from list</button></div></section>
+<section><h2>Export</h2>
+<div class="f"><label for="size">Slot size</label><select id="size"><option value="64">64 px<option value="128">128 px<option value="256">256 px<option value="512">512 px</select></div>
+<p class="note" id="dims" style="margin-block:12px"></p>
+<div class="row"><button id="png" class="go">Export bar PNG</button></div>
+<div class="row" style="margin-top:10px"><button id="save">Save project file</button><button id="load">Open project or layout</button><input id="pfile" type="file" accept=".json,application/json" hidden></div></section>
+<section><h2>Bar style</h2>
+<div class="f"><label for="bars">Bars</label><select id="bars"><option>1<option>2<option>3<option>4<option>5</select></div>
+<div class="f"><label for="layout">Layout</label><select id="layout"><option value="14">14 across<option value="7">7 across, 2 rows<option value="2">2 across, 7 rows<option value="1">14 down</select></div>
+<div class="f"><label for="frame">Frame</label><select id="frame"><option value="own">My own bar image<option value="plum">Plum steel<option value="chalk">Chalk<option value="ink">Flat ink<option value="tide">Tideglass<option value="custom">Solid colour<option value="none">No frame, slots only</select></div>
+<div id="ownbox" hidden style="margin-block:10px"><div class="row"><button id="barpick">Choose bar image</button><input id="barfile" type="file" hidden></div>
+<p class="note" style="margin-top:8px">Use an empty 14-slot bar, cropped to just the slots.</p>
+<div id="align"><div class="f"><label for="g-x">First slot, left</label><input id="g-x" type="range" min="0" max="20" step=".02"></div><div class="f"><label for="g-y">First slot, top</label><input id="g-y" type="range" min="0" max="80" step=".2"></div><div class="f"><label for="g-s">Slot width</label><input id="g-s" type="range" min="2" max="9" step=".01"></div><div class="f"><label for="g-p">Slot to slot</label><input id="g-p" type="range" min="3" max="9" step=".005"></div></div></div>
+<style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cols label{display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 12px;background:var(--up);border:1px solid var(--line);border-radius:6px;cursor:pointer}.cols label:has(:checked){border-color:#fff;box-shadow:0 0 0 1px #fff}.cols label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}.cols input{position:absolute;opacity:0;width:1px}.cols i{width:22px;height:22px;border-radius:50%;flex:none}</style>
+<div class="f" style="margin-block:8px"><span id="cl">Colour</span><div class="cols" role="radiogroup" aria-labelledby="cl"><label><input type="radio" name="col" id="col-red"><i style="background:#ff0000"></i>Red</label><label><input type="radio" name="col" id="col-cyan"><i style="background:#00d5ff"></i>Cyan</label></div></div>
+<div class="f"><label for="gap">Slot spacing</label><input id="gap" type="range" min="0" max="30"></div>
+<div class="f"><label for="round">Slot corners</label><input id="round" type="range" min="0" max="50"></div>
+<div class="f"><label for="revo">Revolution</label><div class="row"><input id="revo" type="checkbox"><span class="note">Gold outline on the filled slots</span></div></div>
+<div class="f"><label for="keys">Show keybinds</label><input id="keys" type="checkbox"></div>
+<div class="f"><label for="smooth">Smooth scaling</label><div class="row"><input id="smooth" type="checkbox"><span class="note">Turn off for crisp pixel art</span></div></div></section>
+
+</div></main>
+<footer class="w note" style="padding-block:0 32px">Unofficial fan tool, not affiliated with Jagex. The frame and lettered placeholders are original designs. Your work is kept in this browser; save a project file to back it up.</footer>
+<script>{
+const $=i=>document.getElementById(i),N=14,NEC=[['Basic','#8f6fb8','#35204f',[['Basic Attack','BA'],['Touch of Death','TD'],['Soul Sap','Sa']]],['Enhanced','#4f9d97','#173b40',[['Finger of Death','FD'],['Blood Siphon','BS'],['Bloat','Bl'],['Soul Strike','St'],['Spectral Scythe','Sc'],['Volley of Souls','VS']]],['Ultimate','#d1973f','#5e3212',[['Death Skulls','DS'],['Living Death','LD']]],['Conjures','#6d86c2','#22305a',[['Conjure Skeleton Warrior','SW'],['Conjure Putrid Zombie','PZ'],['Conjure Vengeful Ghost','VG'],['Conjure Phantom Guardian','PG'],['Conjure Undead Army','UA']]],['Commands','#bf6a86','#54203a',[['Command Skeleton Warrior','SW'],['Command Putrid Zombie','PZ'],['Command Vengeful Ghost','VG'],['Command Phantom Guardian','PG']]],['Incantations','#8c9a63','#363f1d',[['Lesser Bone Shield','LB'],['Greater Bone Shield','GB'],['Threads of Fate','TF'],['Life Transfer','LT'],['Darkness','Da'],['Split Soul','SS'],['Invoke Death','ID'],['Invoke Lord of Bones','LoB'],['Invoke Arisen Flesh','AF'],['City of Um Teleport','Um'],['Ungael Teleport','Un']]]];
+// [type, names]; new entries go at the end of a style only if ids are kept, as saved bars store the index
+const STYLES=[
+['Melee',[['Basic',"Basic Attack|Adaptive Strike|Rend|Fury|Greater Fury|Backhand|Punish|Barge|Greater Barge|Bladed Dive|Chaos Roar"],['Enhanced',"Assault|Hurricane|Flurry|Greater Flurry|Dismember|Slaughter|Massacre"],['Ultimate',"Overpower|Pulverise|Berserk|Meteor Strike"],['Utility',"Dive"]]],
+['Ranged',[['Basic',"Basic Attack|Piercing Shot|Binding Shot|Galeshot|Ricochet|Greater Ricochet"],['Enhanced',"Snap Shot|Snipe|Bombardment|Rapid Fire|Corruption Shot|Shadow Tendrils|Imbue: Shadows"],['Ultimate',"Deadshot|Death's Swiftness|Greater Death's Swiftness"],['Utility',"Escape|Quiver ammo slot 1|Quiver ammo slot 2"]]],
+['Magic',[['Basic',"Basic Attack|Sonic Wave|Greater Sonic Wave|Dragon Breath|Impact|Combust|Chain|Greater Chain|Concentrated Blast|Greater Concentrated Blast"],['Enhanced',"Wild Magic|Asphyxiate|Corruption Blast|Smoke Tendrils|Magma Tempest|Magma Tempest (Targeted)"],['Ultimate',"Omnipower|Sunshine|Greater Sunshine|Tsunami"],['Utility',"Surge|Runic Charge|Golden Touch|Sanguine Offering"]]],
+['Defensive',[['Basic',"Freedom|Bash|Provoke|Anticipation|Divert|Resonance|Preparation"],['Threshold',"Revenge|Devotion|Reflect|Debilitate"],['Ultimate',"Immortality|Rejuvenate|Barricade|Natural Instinct"],['Utility',"Aggression|Cease|Unsullied"]]]];
+const TINT={Melee:['#b9604f','#4c1a1c'],Ranged:['#7f9a52','#2c3d1b'],Magic:['#5b8fc4','#1c2f5c'],Defensive:['#9a9087','#39332f']},SIDES={Basic:3,Enhanced:4,Threshold:4,Ultimate:5,Utility:6};
+const short=n=>{const w=n.replace(/[^\w ]/g,'').split(' ');return w.length<2?n.slice(0,2):w.map(q=>q[0].toUpperCase()).join('').slice(0,3)};
+const GROUPS=NEC.map(([g],n)=>({style:'Necromancy',type:g,sides:3+n}));
+// ids are '*' + index; the first 12 are retired so saved projects keep their ability ids
+const START=Array.from({length:12},()=>({}));
+NEC.forEach(([,a,b,l],g)=>l.forEach(([name,t])=>START.push({name,a,b,t,g})));
+for(const[style,l]of STYLES)for(const[type,names]of l){const g=GROUPS.push({style,type,sides:SIDES[type]})-1,[a,b]=TINT[style];for(const name of names.split('|'))START.push({name,a,b,t:short(name),g})}
+const norm=t=>t.toLowerCase().replace('(targeted)','targeted').replace(/slot ([12])/,(_,d)=>d==='1'?'slotone':'slottwo').replace(/^\d+px[-_ ]*/,'').replace(/\(.*?\)|\bicon\b|\brs3\b|\bability\b/g,'').replace(/[^a-z]/g,'');
+// file names each ability answers to; the four basic attacks share a name, so they go by style
+const AUTO={Necromancy:['necromancy','necro'],Melee:['melee','attack'],Ranged:['ranged','range'],Magic:['magic','mage']},KEY=new Map;
+START.forEach((q,i)=>{if(!q.t)return;if(q.name!=='Basic Attack')return KEY.set(norm(q.name),i);q.style=GROUPS[q.g].style;for(const a of AUTO[q.style])for(const k of[a,a+'basicattack','basicattack'+a,a+'autoattack',a+'auto',a+'basic'])KEY.set(k,i)});
+const abil=n=>KEY.get(norm(n))??-1;
+const best=id=>{const n=id[0]==='*'?+id.slice(1):-1;if(!START[n]?.t)return id;return[...st.shelf].reverse().find(i=>abil(icons[i].name)===n)||id};
+// run a change, then swap the new picture in wherever the ability already sits on a bar
+function refit(fn){const was=START.map((q,n)=>q.t?best('*'+n):'');fn();const to=new Map;was.forEach((o,n)=>{if(!o)return;const b=best('*'+n);to.set('*'+n,b);if(o!==b)to.set(o,b)});st.slots.forEach(q=>{if(to.has(q.i))q.i=to.get(q.i)})}
+
+const FR={plum:['#6d4456','#3a1f2c','#1a0c13','#2d1822'],chalk:['#efe6dc','#c3b5aa','#8c7c74','#b3a49a'],ink:['#1d1a20','#1d1a20','#0d0b0f','#0d0b0f'],none:[0,0,'#1a0c13','#2d1822'],tide:[],custom:[],own:[0,0,'#1a0c13','#2d1822']};
+const COL={red:{trim:'#ff0000',fcol:'#b30f16',scol:'#2a0709',glass:['#ffdcdc8c','#f0606080'],water:['#e8484899','#c41a20b3','#8a0b12cc'],slot:['#4a0a0e','#6e1015']},
+cyan:{trim:'#00d5ff',fcol:'#0b7f9c',scol:'#06212b',glass:['#d9feff8c','#4fd3e080'],water:['#35c3d699','#0f8ea6b3','#086a82cc'],slot:['#0b4654','#0e6374']}};
+const C=()=>COL[st.col];
+const mix=(h,to,a)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-a)+to*a).toString(16).padStart(2,'0')).join('');
+const pal=()=>st.frame==='tide'?[1,1,...C().slot]:st.frame==='custom'?[mix(C().fcol,255,.22),mix(C().fcol,0,.3),mix(C().scol,0,.35),C().scol,mix(C().fcol,0,.65)]:FR[st.frame];
+// where the slots sit on an uploaded bar image, as fractions of its width (y: of its height)
+const GRID={x:.00567,y:.0842,s:.06056,p:.07127};
+const own=()=>st.frame==='own'&&imgs[st.bar.id];
+const fresh=()=>({v:2,bars:1,layout:14,frame:'own',col:'cyan',revo:false,bar:{id:'',...GRID},gap:10,round:12,keys:true,smooth:true,size:256,shelf:[],slots:Array.from({length:70},(_,i)=>({i:'',k:'',z:100}))});
+let st=fresh(),icons={},imgs={},sel=0,past=[],next=[],lastTag='',lastT=0,db=null,drag=null;
+let sayT;const say=t=>{$('msg').textContent=t;clearTimeout(sayT);if(!t.endsWith('…'))sayT=setTimeout(()=>$('msg').textContent='',5000)};
+
+// geometry, in slot units
+function geo(){const m=own();if(m){const w=m.naturalWidth||1000,h=m.naturalHeight||100,q=st.bar,z=q.s*w,W=w/z,h1=h/z,box=[],at=[];for(let b=0;b<st.bars;b++){box.push([0,b*h1,W,h1]);for(let i=0;i<N;i++)at.push([(q.x+i*q.p)/q.s,b*h1+q.y*h1])}return{W,H:h1*st.bars,box,at,c:N}}
+ const c=+st.layout,r=N/c,g=st.gap/100,p=st.frame==='none'?.04:.22,bw=c+(c-1)*g+2*p,bh=r+(r-1)*g+2*p,tall=r>c,s=.16,n=st.bars,
+ W=tall?n*bw+(n-1)*s:bw,H=tall?bh:n*bh+(n-1)*s,box=[],at=[];
+ for(let b=0;b<n;b++){const x=tall?b*(bw+s):0,y=tall?0:b*(bh+s);box.push([x,y,bw,bh]);for(let i=0;i<N;i++)at.push([x+p+(i%c)*(1+g),y+p+Math.floor(i/c)*(1+g)])}
+ return{W,H,box,at,c}}
+function cham(x,X,Y,w,h,c){x.beginPath();[[X+c,Y],[X+w-c,Y],[X+w,Y+c],[X+w,Y+h-c],[X+w-c,Y+h],[X+c,Y+h],[X,Y+h-c],[X,Y+c]].forEach(p=>x.lineTo(...p));x.closePath()}
+function rr(x,X,Y,w,r){x.beginPath();x.roundRect(X,Y,w,w,Math.max(0,r))}
+function icon(x,id,X,Y,w,z){
+ if(id[0]==='*'){const s=START[+id.slice(1)];if(!s?.name)return;const g=x.createRadialGradient(X+w*.35,Y+w*.25,0,X+w/2,Y+w/2,w*.8);g.addColorStop(0,s.a);g.addColorStop(1,s.b);x.fillStyle=g;x.fillRect(X,Y,w,w);
+  if(s.t){const n=GROUPS[s.g].sides,R=w*.4*z,cx=X+w/2,cy=Y+w/2;x.beginPath();for(let q=0;q<n;q++){const t=q/n*2*Math.PI-Math.PI/2;x.lineTo(cx+R*Math.cos(t),cy+R*Math.sin(t))}x.closePath();x.lineJoin='round';x.lineWidth=w*.03;x.fillStyle='#0003';x.fill();x.strokeStyle='#fff6';x.stroke();
+   x.font=`700 ${w*(s.t.length>2?.34:.42)*z}px "Alegreya Sans",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff3e6';x.fillText(s.t,cx,cy+w*.03);return}
+  return}
+ const m=imgs[id];if(!m||!m.complete)return;const a=m.naturalWidth||512,b=m.naturalHeight||512,k=w*z/Math.max(a,b);
+ x.imageSmoothingEnabled=st.smooth;x.imageSmoothingQuality='high';x.drawImage(m,X+(w-a*k)/2,Y+(w-b*k)/2,a*k,b*k)}
+function slot(x,s,X,Y,S){const bare=own(),f=pal(),r=(bare?.04:st.round/100)*S,e=S*(bare?.02:.045),g=x.createLinearGradient(0,Y,0,Y+S);g.addColorStop(0,f[2]);g.addColorStop(1,f[3]);
+ if(!bare){rr(x,X,Y,S,r);x.fillStyle=C().trim;x.fill();rr(x,X+e*.6,Y+e*.6,S-e*1.2,r-e*.6);x.fillStyle=g;x.fill()}
+ if(s.i){x.save();rr(x,X+e,Y+e,S-2*e,r-e);x.clip();icon(x,s.i,X+e,Y+e,S-2*e,s.z/100);x.restore()}
+ if(st.keys&&s.k){x.font=`700 ${S*.25}px "Alegreya Sans",sans-serif`;x.textAlign='left';x.textBaseline='alphabetic';x.lineJoin='round';x.lineWidth=S*.07;x.strokeStyle='#14070c';x.fillStyle='#fff';const a=[s.k,X+S*.11,Y+S*.29,S*.78];x.strokeText(...a);x.fillText(...a)}}
+// Tideglass: a see-through rounded capsule, part filled with rolling water
+function tide(x,X,Y,W,H,S){const cap=(i)=>{x.beginPath();x.roundRect(X+i,Y+i,W-2*i,H-2*i,Math.max(0,S*(.22+st.round/100)-i))};
+ x.save();cap(0);x.clip();let g=x.createLinearGradient(0,Y,0,Y+H);g.addColorStop(0,C().glass[0]);g.addColorStop(1,C().glass[1]);x.fillStyle=g;x.fillRect(X,Y,W,H);
+ for(const[lv,am,ph,c]of[[.42,.09,0,C().water[0]],[.62,.07,2.1,C().water[1]],[.82,.05,4,C().water[2]]]){x.beginPath();x.moveTo(X,Y+H);for(let q=0;q<=W+S*.05;q+=S*.05)x.lineTo(X+q,Y+H*lv+Math.sin(q/S*1.7+ph)*am*S);x.lineTo(X+W,Y+H);x.closePath();x.fillStyle=c;x.fill()}
+ x.restore();cap(S*.02);x.lineWidth=S*.04;x.strokeStyle=C().trim;x.stroke();cap(S*.055);x.lineWidth=S*.014;x.strokeStyle='#ffffffb3';x.stroke()}
+// gold outline round the run of filled slots at the start of bar 1
+function revo(x,g,S){if(!st.revo)return;let n=0;while(n<N&&st.slots[n].i)n++;if(!n)return;const c=g.c,o=.045,R=Math.floor(n/c),k=n%c,L=g.at[0][0]-o,T=g.at[0][1]-o,rt=i=>g.at[i][0]+1+o,bt=i=>g.at[i][1]+1+o;
+ const P=!R?[[L,T],[rt(k-1),T],[rt(k-1),bt(0)],[L,bt(0)]]:!k?[[L,T],[rt(c-1),T],[rt(c-1),bt(n-1)],[L,bt(n-1)]]:[[L,T],[rt(c-1),T],[rt(c-1),bt(R*c-1)],[rt(k-1),bt(R*c-1)],[rt(k-1),bt(n-1)],[L,bt(n-1)]];
+ x.beginPath();P.forEach(([a,b])=>x.lineTo(a*S,b*S));x.closePath();x.lineJoin='miter';x.lineWidth=S*.06;x.strokeStyle='#d4af37';x.stroke()}
+function paint(c,S){const g=geo(),x=c.getContext('2d');c.width=Math.round(g.W*S);c.height=Math.round(g.H*S);
+ const m=own();if(m){x.imageSmoothingEnabled=st.smooth;x.imageSmoothingQuality='high';for(const[a,b,w,h]of g.box)x.drawImage(m,a*S,b*S,w*S,h*S)}
+ const f=pal();if(f[0])for(const[a,b,w,h]of g.box){const X=a*S,Y=b*S,W=w*S,H=h*S,t=S*.03;if(st.frame==='tide'){tide(x,X,Y,W,H,S);continue}const l=x.createLinearGradient(0,Y,0,Y+H);l.addColorStop(0,f[0]);l.addColorStop(1,f[1]);
+  cham(x,X,Y,W,H,S*.16);x.fillStyle=f[4]||f[2];x.fill();cham(x,X+t,Y+t,W-2*t,H-2*t,S*.15);x.fillStyle=l;x.fill();
+  cham(x,X+S*.085,Y+S*.085,W-S*.17,H-S*.17,S*.11);x.strokeStyle=C().trim;x.lineWidth=S*.018;x.stroke()}
+ g.at.forEach(([a,b],i)=>slot(x,st.slots[i],a*S,b*S,S));revo(x,g,S)}
+
+function view(){const g=geo(),room=$('stage').clientWidth-2*Math.max(16,innerWidth*.03),u=Math.max(44,Math.min(96,room/g.W));
+ $('bar').style.width=g.W*u+'px';$('bar').style.height=g.H*u+'px';paint($('cv'),u*Math.min(3,devicePixelRatio||1));
+ const h=$('hits');while(h.children.length>g.at.length)h.lastChild.remove();
+ while(h.children.length<g.at.length){const b=document.createElement('button'),i=h.children.length;b.onclick=()=>{sel=i;ui()};b.draggable=true;
+  b.ondragstart=e=>{if(!st.slots[i].i)return e.preventDefault();drag={from:i};e.dataTransfer.setData('text/plain','slot')};b.ondragend=()=>drag=null;
+  b.ondragover=e=>{e.preventDefault();b.classList.add('over')};b.ondragleave=()=>b.classList.remove('over');
+  b.ondrop=e=>{e.preventDefault();e.stopPropagation();b.classList.remove('over');if(e.dataTransfer.files.length)return dropped(e.dataTransfer,i);if(!drag)return;const d=drag;drag=null;
+   edit(()=>{const t=st.slots[i];if(d.id)t.i=best(d.id),t.z=100;else{const o=st.slots[d.from];[t.i,o.i]=[o.i,t.i];[t.z,o.z]=[o.z,t.z]}});sel=i;ui()};h.append(b)}
+ g.at.forEach(([a,b],i)=>{const e=h.children[i],s=st.slots[i];Object.assign(e.style,{left:a*u+'px',top:b*u+'px',width:u+'px',height:u+'px'});e.className=i===sel?'on':'';e.setAttribute('aria-label',`Bar ${Math.floor(i/N)+1} slot ${i%N+1}: ${label(s.i)}`);e.setAttribute('aria-pressed',i===sel)});
+ const W=Math.round(g.W*st.size),H=Math.round(g.H*st.size),small=new Set(st.slots.slice(0,g.at.length).filter(s=>{const m=imgs[s.i];return m&&!icons[s.i].src.startsWith('data:image/svg')&&Math.max(m.naturalWidth,m.naturalHeight)<st.size*.9*s.z/100}).map(s=>label(s.i)));
+ const m=own(),low=m&&m.naturalWidth*st.bar.s<st.size*.9;$('dims').textContent=`${W} × ${H} px.`+(small.size?` These icons are smaller than that and will be enlarged: ${[...small].slice(0,5).join(', ')}${small.size>5?` and ${small.size-5} more`:''}.`:'')+(low?` Your bar image has slots about ${Math.round(m.naturalWidth*st.bar.s)} px wide, so it will be enlarged too.`:'')}
+const tag=q=>q?.style?`Basic Attack (${q.style})`:q?.name;
+const label=i=>!i?'empty':i[0]==='*'?tag(START[+i.slice(1)]):icons[i]?.name||'missing icon';
+function ui(){if(sel>=st.bars*N)sel=0;const s=st.slots[sel];view();
+ $('sname').textContent=(st.bars>1?`Bar ${Math.floor(sel/N)+1}, slot `:'Slot ')+(sel%N+1)+(s.i?`: ${label(s.i)}`:'');
+ if(document.activeElement!==$('key'))$('key').value=s.k;$('zoom').value=s.z;$('zoom').disabled=$('empty').disabled=!s.i;$('forget').hidden=!s.i||s.i[0]==='*';
+ for(const k of['bars','layout','frame','gap','round','size'])$(k).value=st[k];$('keys').checked=st.keys;$('revo').checked=st.revo;const mine=st.frame==='own';$('ownbox').hidden=!mine;$('align').hidden=!own();for(const k of['layout','gap','round'])$(k).disabled=!!own();for(const k in GRID)$('g-'+k).value=st.bar[k]*100;$('smooth').checked=st.smooth;for(const k in COL)$('col-'+k).checked=st.col===k;
+ $('undo').disabled=!past.length;$('redo').disabled=!next.length;$('none').hidden=st.shelf.length>0;$('d-mine').hidden=!st.shelf.length;$('count').textContent=st.shelf.length;
+ const m=$('mine'),want=st.shelf.join();if(m.dataset.k!==want){m.dataset.k=want;m.replaceChildren(...st.shelf.map(id=>{const i=new Image;i.src=icons[id].src;i.alt='';return tile(id,i)}));necro()}}
+function tile(id,pic){const b=document.createElement('button');b.title=label(id);b.setAttribute('aria-label','Place '+label(id));b.append(pic);b.draggable=true;b.ondragstart=e=>{drag={id};e.dataTransfer.setData('text/plain','icon')};b.ondragend=()=>drag=null;b.onclick=()=>place(id);return b}
+function necro(){for(const style of['Necromancy',...STYLES.map(q=>q[0])])$('c-'+style).replaceChildren(...GROUPS.flatMap(({style:o,type:g},n)=>{if(o!==style)return[];const h=document.createElement('h3'),d=document.createElement('div');h.textContent=g;d.className='names';START.forEach((s,i)=>{if(s.g!==n)return;const id='*'+i,own=best(id);let pic;if(own!==id){pic=new Image;pic.src=icons[own].src;pic.alt=''}else{pic=document.createElement('canvas');pic.width=pic.height=120;icon(pic.getContext('2d'),id,0,0,120,1)}const b=tile(id,pic),t=document.createElement('span');t.textContent=s.name;b.append(t);d.append(b)});return[h,d]}))}
+function place(id){id=best(id);edit(()=>{st.slots[sel].i=id;st.slots[sel].z=100});say(`Placed ${label(id)} in slot ${sel%N+1}.`);sel=(sel+1)%(st.bars*N);ui()}
+function edit(fn,tag=''){const now=Date.now();if(!tag||tag!==lastTag||now-lastT>900){past.push(JSON.stringify(st));if(past.length>80)past.shift()}lastTag=tag;lastT=now;next=[];fn();ui();keep()}
+const hop=(a,b)=>{if(!a.length)return;b.push(JSON.stringify(st));st=JSON.parse(a.pop());lastTag='';ui();necro();keep()};
+
+// browser storage
+let timer;function keep(){clearTimeout(timer);timer=setTimeout(()=>{try{const t=db?.transaction('s','readwrite').objectStore('s');t?.put(JSON.stringify({st,icons}),'now')}catch{}},250)}
+const loadImg=(id,src)=>new Promise((ok,no)=>{const m=new Image;m.onload=()=>{imgs[id]=m;ok()};m.onerror=no;m.src=src});
+async function adopt(d){const f=fresh(),o=d?.st;if(!o||!Array.isArray(o.slots))throw 0;const ic={};
+ for(const[id,v]of Object.entries(d.icons||{}))if(/^i[\w-]+$/.test(id)&&typeof v?.src==='string'&&v.src.startsWith('data:image/'))try{await loadImg(id,v.src);ic[id]={name:String(v.name).slice(0,80),src:v.src}}catch{}
+ const num=(k,a,b)=>{const n=+o[k];if(n>=a&&n<=b)f[k]=n};num('bars',1,5);num('gap',0,30);num('round',0,50);f.bars=Math.round(f.bars);
+ if([14,7,2,1].includes(+o.layout))f.layout=+o.layout;if([64,128,256,512].includes(+o.size))f.size=+o.size;else if(+o.size>512)f.size=512;if(Object.hasOwn(FR,o.frame))f.frame=o.frame;
+ if(Object.hasOwn(COL,o.col))f.col=o.col;f.keys=!!o.keys;f.revo=!!o.revo;if(o.bar&&Object.hasOwn(ic,o.bar.id)){f.bar.id=o.bar.id;for(const k in GRID){const v=+o.bar[k];if(v>=0&&v<1)f.bar[k]=v}f.bar.s=Math.max(.02,f.bar.s)}f.smooth=!!o.smooth;
+ f.shelf=(Array.isArray(o.shelf)?o.shelf:[]).filter(i=>Object.hasOwn(ic,i));f.slots=f.slots.map((s,n)=>{const q=o.slots[n]||{},i=String(q.i||'');return{i:Object.hasOwn(ic,i)||/^\*\d+$/.test(i)&&START[+i.slice(1)]?.name?i:'',k:o.v===2?String(q.k??'').slice(0,5):'',z:Math.min(200,Math.max(50,+q.z||100))}});
+ if(!f.bar.id&&st.bar.id)f.bar=st.bar;
+ icons={...icons,...ic};st=f}
+
+const clean=n=>{try{n=decodeURIComponent(n)}catch{}return n.replace(/\.(png|gif|jpe?g|webp|svg|bmp|avif)\b.*$/i,'').replace(/_/g,' ').slice(0,80)};
+async function kind(f){const b=new Uint8Array(await f.slice(0,300).arrayBuffer()),t=String.fromCharCode(...b);
+ if(t.startsWith('\x89PNG'))return'image/png';if(t.startsWith('GIF8'))return'image/gif';if(b[0]===255&&b[1]===216)return'image/jpeg';if(t.startsWith('RIFF')&&t.slice(8,12)==='WEBP')return'image/webp';
+ if(/^\s*(<\?xml[^>]*>\s*)?(<!--.*?-->\s*)?<svg[\s>]/is.test(t)||/\.svg$/i.test(f.name))return'image/svg+xml';return f.type.startsWith('image/')?f.type:''}
+// Safari .webarchive: a binary property list holding the page and its images
+async function unpack(f){const u=new Uint8Array(await f.arrayBuffer()),n=(p,l)=>{let v=0;for(let i=0;i<l;i++)v=v*256+u[p+i];return v},E=u.length-32;
+ if(String.fromCharCode(...u.slice(0,6))!=='bplist')throw 0;const os=u[E+6],rs=u[E+7],top=n(E+16,8),tab=n(E+24,8);
+ const get=(i,d=0)=>{if(d>12)throw 0;let p=n(tab+i*os,os);const t=u[p]>>4;let c=u[p]&15;p++;if(t<4)return null;if(c===15&&t!==8){const l=1<<(u[p]&15);c=n(p+1,l);p+=1+l}
+  if(t===4)return u.subarray(p,p+c);if(t===5)return new TextDecoder('latin1').decode(u.subarray(p,p+c));if(t===6)return new TextDecoder('utf-16be').decode(u.subarray(p,p+2*c));
+  if(t===10)return Array.from({length:c},(_,k)=>get(n(p+k*rs,rs),d+1));if(t===13){const o={};for(let k=0;k<c;k++)o[get(n(p+k*rs,rs),d+1)]=get(n(p+(c+k)*rs,rs),d+1);return o}return null};
+ const out=[],walk=a=>{for(const q of a?.WebSubresources||[])if(q?.WebResourceData&&String(q.WebResourceMIMEType).startsWith('image/'))out.push(new File([q.WebResourceData],String(q.WebResourceURL).split(/[?#]/)[0].split('/').pop()||'image',{type:q.WebResourceMIMEType}));for(const q of a?.WebSubframeArchives||[])walk(q)};walk(get(top));return out}
+async function take(list,from=-1,folder=false){say('Reading files…');
+ const open=[];for(const f of list){if(!/\.webarchive$/i.test(f.name)){open.push(f);continue}try{open.push(...await unpack(f));folder=true}catch{return say('That web archive could not be read. Try saving the page again.')}}list=open;let got=[],bad=0,page=false;
+ for(const f of list){try{const type=await kind(f);if(!type){bad++;page||=/\.(html?|mhtml?)$/i.test(f.name);continue}
+  const src=await new Promise((ok,no)=>{const q=new FileReader;q.onload=()=>ok(q.result);q.onerror=no;q.readAsDataURL(new Blob([f],{type}))}),id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await loadImg(id,src);got.push({id,src,name:clean(f.name),w:imgs[id].naturalWidth,ab:/ability/i.test(f.name)})}catch{bad++}}
+ let extra=0;const hit=got.filter(g=>abil(g.name)>=0);
+ if(folder&&hit.length){const m=new Map;for(const g of hit){const k=abil(g.name),o=m.get(k);if(!o||g.ab-o.ab>0||g.ab===o.ab&&g.w>o.w)m.set(k,g)}extra=got.length-m.size;got=[...m.values()]}
+ if(!got.length)return say(page?'That is the page itself, not its images. Use “Add a folder” and choose the folder saved beside it.':'No images found in there.');
+ for(const g of got)icons[g.id]={name:g.name,src:g.src};const ids=got.map(g=>g.id);
+ edit(()=>{refit(()=>st.shelf.push(...ids));if(from>=0)ids.forEach((id,n)=>{const s=st.slots[from+n];if(s&&from+n<st.bars*N)s.i=id,s.z=100})});
+ const matched=got.filter(g=>abil(g.name)>=0).length;
+ say(`Added ${got.length} icon${got.length===1?'':'s'}, ${matched} matched to abilities.`+(extra?` Skipped ${extra} other image${extra===1?'':'s'}.`:'')+(!folder&&bad?` ${bad} file${bad===1?' was':'s were'} not an image.`:''))}
+async function dropped(dt,from=-1){const files=[...dt.files],en=[...dt.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean);if(!en.some(e=>e.isDirectory))return take(files,from);
+ const all=[];const walk=async e=>{if(e.isFile)all.push(await new Promise((a,b)=>e.file(a,b)));else{const q=e.createReader();for(;;){const l=await new Promise((a,b)=>q.readEntries(a,b));if(!l.length)break;for(const c of l)await walk(c)}}};
+ try{for(const e of en)await walk(e)}catch{return say('That folder could not be read. Try the “Add a folder” button.')}return take(all,-1,true)}
+
+const dl=(window.claude?.use?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null);
+async function give(filename,data){const d=await dl;if(!d){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);return say(`Exported ${filename}.`)}try{await d.save({filename,data});say(`Exported ${filename}.`)}catch{say('The download was cancelled or refused. Try again.')}}
+async function out(name,draw){say('Rendering…');try{await Promise.race([document.fonts.load('700 40px "Alegreya Sans"'),new Promise(r=>setTimeout(r,1200))])}catch{}const c=document.createElement('canvas');draw(c);let b=null;try{b=await Promise.race([new Promise(r=>c.toBlob(r,'image/png')),new Promise(r=>setTimeout(r,1000,0))]);if(b===0){const t=atob(c.toDataURL('image/png').split(',')[1]);b=t?new Blob([Uint8Array.from(t,q=>q.charCodeAt(0))],{type:'image/png'}):null}}catch{}if(!b)return say('This browser could not render an image that large. Choose a smaller slot size.');await give(name,b)}
+$('png').onclick=()=>out(`action-bar-${st.size}px.png`,c=>paint(c,st.size));
+$('save').onclick=()=>{const used=new Set([st.bar.id,...st.shelf,...st.slots.map(s=>s.i)]);give('action-bar-project.json',new Blob([JSON.stringify({st,icons:Object.fromEntries(Object.entries(icons).filter(([i])=>used.has(i)))})],{type:'application/json'}))};
+$('load').onclick=()=>$('pfile').click();$('pfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const was=JSON.stringify(st);try{const d=JSON.parse(await f.text());
+ // a layout file only names abilities and keybinds for bar 1; icons, frame and other bars stay
+ if(Array.isArray(d.layout)){edit(()=>{for(let i=0;i<N;i++){const q=d.layout[i]||{},n=abil(String(q.ability||''));Object.assign(st.slots[i],{i:n<0?'':best('*'+n),k:String(q.key??'').slice(0,5),z:100})}});sel=0;ui();return say('Layout placed on bar 1. Undo brings the old one back.')}
+ await adopt(d);past.push(was);next=[];ui();keep();say('Project opened.')}catch{say('That file is not an action bar project.')}};
+$('addf').onclick=()=>$('folder').click();$('folder').onchange=async e=>{await take([...e.target.files],-1,true);e.target.value=''};
+$('add').onclick=()=>$('files').click();$('files').onchange=async e=>{await take([...e.target.files]);e.target.value=''};
+const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');if(e.dataTransfer.files.length)dropped(e.dataTransfer)});
+addEventListener('paste',e=>{if(e.clipboardData.files.length){e.preventDefault();take([...e.clipboardData.files])}});
+$('undo').onclick=()=>hop(past,next);$('redo').onclick=()=>hop(next,past);
+addEventListener('keydown',e=>{if(/^(INPUT|SELECT)$/.test(e.target.tagName))return;const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&(k==='z'||k==='y')){e.preventDefault();k==='y'||e.shiftKey?hop(next,past):hop(past,next)}else if((k==='delete'||k==='backspace')&&st.slots[sel].i){e.preventDefault();$('empty').click()}});
+$('clear').onclick=()=>{edit(()=>st.slots.forEach(s=>{s.i='';s.z=100}));say('Bar cleared. Undo brings it back.')};
+$('empty').onclick=()=>edit(()=>{st.slots[sel].i='';st.slots[sel].z=100});
+$('forget').onclick=()=>{const id=st.slots[sel].i;edit(()=>{st.shelf=st.shelf.filter(i=>i!==id);st.slots.forEach(s=>{if(s.i===id)s.i=''})})};
+$('key').oninput=e=>edit(()=>st.slots[sel].k=e.target.value,'k'+sel);$('zoom').oninput=e=>edit(()=>st.slots[sel].z=+e.target.value,'z'+sel);
+for(const k of['bars','layout','frame','gap','round','size'])$(k).oninput=e=>{const v=e.target.value;edit(()=>{st[k]=/^(bars|layout|gap|round|size)$/.test(k)?+v:v;if(k==='frame'&&v==='tide')Object.assign(st,{round:32,gap:12})},k)};
+$('barpick').onclick=()=>$('barfile').click();$('barfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const type=await kind(f);if(!type)throw 0;
+ const src=await new Promise((ok,no)=>{const q=new FileReader;q.onload=()=>ok(q.result);q.onerror=no;q.readAsDataURL(new Blob([f],{type}))}),id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await loadImg(id,src);icons[id]={name:clean(f.name),src};edit(()=>{st.bar={id,...GRID};st.frame='own'});say('Bar image added.')}catch{say('That file could not be read as an image.')}};
+for(const k in GRID)$('g-'+k).oninput=e=>{const v=e.target.value/100;edit(()=>st.bar[k]=v,'g'+k)};
+for(const k in COL)$('col-'+k).onchange=()=>edit(()=>st.col=k);
+for(const k of['keys','smooth','revo'])$(k).onchange=e=>{const v=e.target.checked;edit(()=>st[k]=v)};
+try{const o=JSON.parse(localStorage.getItem('abb-open')||'{}');document.querySelectorAll('details').forEach(e=>{if(e.id in o)e.open=o[e.id]})}catch{}
+document.querySelectorAll('details').forEach(e=>e.ontoggle=()=>{try{localStorage.setItem('abb-open',JSON.stringify(Object.fromEntries([...document.querySelectorAll('details')].map(q=>[q.id,q.open]))))}catch{}});
+necro();ui();const ro=new ResizeObserver(()=>view());ro.observe($('stage'));document.fonts?.load('700 40px "Alegreya Sans"').then(()=>{view();necro()}).catch(()=>{});
+try{const q=indexedDB.open('action-bar-builder',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{db=q.result;const r=db.transaction('s').objectStore('s').get('now');r.onsuccess=async()=>{if(r.result&&!past.length)try{await adopt(JSON.parse(r.result));ui()}catch{}}}}catch{}
+}</script></body></html>
