@@ -24,7 +24,7 @@ The voiceover trimmer (`src/voiceover/`) remembers each recording's transcript a
 
 - The owner wants it unlisted: keep `hidden: true` in `src/tools.ts` and `noindex` on its page.
 - Keep its IndexedDB names: database `voiceover-trimmer`, store `s`, key `file name|size`. `Saved` in `saved.ts` is the format; new fields need a default.
-- `readScript` reads what Script desk's "Copy as text" gives (`## 4:10 | Name`, `Notes:`, `Script:`), and `readBackup` its backup file. Script desk is a private Claude artifact: never copy its code or scripts here.
+- `readScript` reads what Script desk's "Copy as text" gives (`## 4:10 | Name`, `Notes:`, `Script:`), and `readBackup` its backup file. Its "Trim the voiceover" link opens this page with `#script=` (`readLink`), so keep that and the page's address working. Script desk is a private Claude artifact: never copy its code or scripts here.
 - Recordings must never be uploaded. Only the speech model is downloaded.
 - Its speech engine and worker are left out of `sw.js` (`HEAVY` in `vite.config.ts`), so installing the builder stays small.
 - Never commit anyone's recordings. The checks make their own tones and made-up transcripts.

@@ -45,6 +45,14 @@ export function readScript(text: string): Script {
   return out
 }
 
+/** Script desk opens this page with the script packed after "#script=" (deflated, then base64url). It never reaches a server. */
+export async function readLink(hash: string): Promise<string | null> {
+  const packed = hash.match(/^#script=([\w-]+)$/)?.[1]
+  if (!packed) return null
+  const bytes = Uint8Array.from(atob(packed.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+}
+
 /** Script desk's backup file holds every script. Turns each one into the text that "Copy as text" gives. */
 export function readBackup(json: string): { title: string; text: string }[] {
   const data = JSON.parse(json) as { scripts?: { title?: string; sections?: { t?: string; h?: string; x?: string }[] }[] }

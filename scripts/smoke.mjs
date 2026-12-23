@@ -1,6 +1,7 @@
 // Opens the built site in a real browser and walks through the main jobs. Run "npm run build" first.
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
+import { deflateRawSync } from 'node:zlib'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { checkAudio, checkTakes, say, tones } from './voiceover.mjs'
@@ -189,6 +190,16 @@ try {
   await page.getByRole('button', { name: 'Dark mode' }).click()
   await shot('voiceover-dark')
   await page.getByRole('button', { name: 'Light mode' }).click()
+
+  // Script desk hands a script over in the link, which then leaves the address bar.
+  const packed = deflateRawSync('# Ep 5 “café”\n\n## 4:10 | Mining\nScript:\nHello there.\n').toString('base64url')
+  await page.goto('about:blank')
+  await page.goto(`${site}voiceover-trimmer/#script=${packed}`)
+  await page.locator('main').getByText('Script ready: Ep 5 “café”').waitFor()
+  assert.equal(new URL(page.url()).hash, '')
+  await choose('audio', recording)
+  await parts.first().waitFor()
+  assert.match(await page.locator('#script').inputValue(), /Hello there/)
 
   // Nothing pushes a phone screen sideways.
   await page.setViewportSize({ width: 360, height: 740 })

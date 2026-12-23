@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { transcribe } from './listen'
 import { Player } from './player'
 import { keyOf, readSaved, writeSaved } from './saved'
-import { readBackup, readScript } from './script'
+import { readBackup, readLink, readScript } from './script'
 import { findSpeech, measure } from './speech'
 import { between, findTakes, keptRanges, lengthOf, sectionMarkers, type Phrase, type Piece } from './takes'
 import { buildWav, openAudio, type Range, type Wav } from './wav'
@@ -123,6 +123,27 @@ export function App() {
   const [at, setAt] = useState<number | null>(null)
   const [over, setOver] = useState(false)
   const [player] = useState(() => new Player())
+  const handed = useRef(false)
+
+  useEffect(() => {
+    const take = async () => {
+      const { hash } = location
+      if (!hash.startsWith('#script=')) return
+      // Out of the address bar and history straight away.
+      history.replaceState(null, '', location.pathname)
+      try {
+        const text = await readLink(hash)
+        if (!text) throw new Error()
+        handed.current = true
+        setScript(text)
+        setBackup([])
+        toast(`Script ready: ${readScript(text).title || 'Untitled'}`)
+      } catch { toast('The script didn’t come through. Copy it in Script desk and paste it here.') }
+    }
+    void take()
+    addEventListener('hashchange', take)
+    return () => removeEventListener('hashchange', take)
+  }, [])
 
   const read = useMemo(() => (used.trim() ? readScript(used) : null), [used])
   const slow = useDeferredValue(pause)
@@ -157,7 +178,8 @@ export function App() {
       setPieces(old?.pieces ?? gapsOnly(speech))
       setMissing(old?.missing ?? [])
       setQuiet(old?.quiet ?? 0)
-      if (old) { setScript(old.script); setUsed(old.script); setPause(old.pause); toast('Picked up where you left off.') } else setUsed('')
+      if (old) { if (!handed.current) setScript(old.script); setUsed(old.script); setPause(old.pause); toast('Picked up where you left off.') } else setUsed('')
+      handed.current = false
     } catch (e) {
       toast(e instanceof Error && !(e instanceof DOMException) ? e.message : 'This browser can’t read that file. Try a WAV or MP3.')
     } finally { setBusy(null) }
@@ -283,6 +305,7 @@ export function App() {
               <AudioLines className="size-10 text-primary" aria-hidden />
               <CardTitle>Drop your raw recording here</CardTitle>
               <p className="max-w-[46ch] text-muted-foreground">Gaps are trimmed straight away. Then it can listen for retakes and keep the good ones. WAV is best; MP3, M4A and FLAC work too.</p>
+              {script.trim() && <p className="font-medium">Script ready: {readScript(script).title || 'Untitled'}</p>}
               {status ?? <div>{opener('Choose a recording', true)}{input}</div>}
             </div>
           </Card>

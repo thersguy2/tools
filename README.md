@@ -60,7 +60,7 @@ Unlisted: its card shows only after opening the site once with `#mine`, but anyo
 Open a raw recording and its gaps are trimmed straight away. **Find retakes** then turns the speech into words, compares them with the script and keeps one good take of each line.
 
 - The recording never leaves the computer. The speech model (Whisper) comes from huggingface.co the first time and runs in the browser. Chrome or Edge is much faster, because they can use the graphics card.
-- For a script from Script desk, use **More**, then **Copy as text**, and paste it in. Its notes and [cues] are ignored, and its sections become markers.
+- For a script from Script desk, use **More**, then **Trim the voiceover**, which opens this page with the script filled in. **Copy as text** and pasting works too. Its notes and [cues] are ignored, and its sections become markers.
 - **Finished WAV** copies the kept audio unchanged. **Audition session** is Final Cut Pro XML, which Audition and Premiere open. Keep it in the same folder as the recording.
 
 ## Add a tool
