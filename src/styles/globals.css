@@ -1,0 +1,102 @@
+@import 'tailwindcss';
+/* Vite's root is pages/, so point Tailwind at the code outside it. */
+@source '../';
+@source '../../pages';
+
+/* Two themes share one set of shadcn tokens: "shelf" (homepage) and "bench" (tools). Set data-theme on <html>. */
+:root {
+  color-scheme: light;
+  --background: #cfe2f0;
+  --foreground: #1d3f5e;
+  --card: #ffffff;
+  --card-foreground: #1d3f5e;
+  --popover: #ffffff;
+  --popover-foreground: #1d3f5e;
+  --primary: #2f73a3;
+  --primary-foreground: #ffffff;
+  --secondary: #f8fbfe;
+  --secondary-foreground: #1d3f5e;
+  --muted: #e3eff8;
+  --muted-foreground: #47677f;
+  --accent: #fff6d9;
+  --accent-foreground: #1d3f5e;
+  --border: #a3c0d6;
+  --input: #a3c0d6;
+  --ring: #1f6fa8;
+  --gold: #e0ac2b;
+  --edge: #a3c0d6;
+  --radius: 0.875rem;
+  --face: 'Familjen Grotesk', system-ui, sans-serif;
+  --face-display: 'Familjen Grotesk', system-ui, sans-serif;
+}
+:root[data-theme='bench'] {
+  color-scheme: dark;
+  --background: #35141f;
+  --foreground: #f7ece6;
+  --card: #250c15;
+  --card-foreground: #f7ece6;
+  --popover: #4b2130;
+  --popover-foreground: #f7ece6;
+  --primary: #ff9b86;
+  --primary-foreground: #2a0c14;
+  --secondary: #4b2130;
+  --secondary-foreground: #f7ece6;
+  --muted: #431b29;
+  --muted-foreground: #d9bdbd;
+  --accent: #5a3a26;
+  --accent-foreground: #fff3d6;
+  --border: #80505f;
+  --input: #80505f;
+  --ring: #ffffff;
+  --gold: #e6b84a;
+  --edge: #1e0a11;
+  --radius: 0.5rem;
+  --face: 'Alegreya Sans', system-ui, sans-serif;
+  --face-display: Grenze, Georgia, serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-gold: var(--gold);
+  --color-edge: var(--edge);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --font-sans: var(--face);
+  --font-display: var(--face-display);
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground min-h-dvh font-sans text-[17px] leading-normal; }
+  h1, h2 { @apply font-display; }
+  button:not(:disabled), [role='button'] { cursor: pointer; }
+}
+
+@utility pegboard {
+  background-image: radial-gradient(circle, #afcbdf 0 2.5px, #e3eff8 3px 3.5px, transparent 4px);
+  background-size: 32px 32px;
+}
+@utility checker {
+  background: repeating-conic-gradient(#1e0a11 0 25%, #2a1019 0 50%) 0 0 / 24px 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

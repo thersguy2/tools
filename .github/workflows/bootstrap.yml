@@ -1,0 +1,37 @@
+# Temporary: resolves the first lockfile and reports back on this branch. Removed before merging.
+name: Bootstrap
+on:
+  push:
+    branches: [vite-rebuild]
+permissions:
+  contents: write
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install, check, build and test
+        run: |
+          mkdir -p .ci
+          {
+            set -x
+            if [ ! -f package-lock.json ]; then
+              npm install --no-audit --no-fund react react-dom radix-ui class-variance-authority clsx tailwind-merge lucide-react sonner
+              npm install --no-audit --no-fund -D vite @vitejs/plugin-react tailwindcss @tailwindcss/vite typescript @types/react @types/react-dom @types/node playwright
+            else
+              npm ci --no-audit --no-fund
+            fi
+            npm run check; echo "CHECK=$?"
+            npm run build; echo "BUILD=$?"
+            npx playwright install --with-deps chromium > /dev/null 2>&1
+            npm run smoke; echo "SMOKE=$?"
+          } > .ci/log.txt 2>&1 || true
+          rm -rf .ci/shots && cp -r test-results .ci/shots || true
+      - name: Report back
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json .ci && git commit -m "Bootstrap report" && git push
