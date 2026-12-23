@@ -34,6 +34,13 @@ If the first run started before step 2, open it and choose **Re-run all jobs**.
 
 3. Use relative paths (`./style.css`, `../`), because the site sits under `/REPO/`.
 
+## Link to a private tool
+
+This repository and its site are public, so never put a private tool's code or data here. Link to it instead: a `tool.json`
+with a `url` needs no `index.html`. Add `"hidden": true` to leave its card off the homepage until you open the site once with
+`#mine` at the end of the address (`#public` hides it again). Hiding only keeps the page tidy, because the link is still in
+the source. The tool itself must require a sign-in.
+
 ## Preview locally
 
 `npm run preview`, then open http://localhost:4173. It needs Node 22 or later and Python 3. There is nothing to install.

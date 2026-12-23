@@ -25,4 +25,21 @@ a.tool{padding:26px 22px 24px}h2{font-size:24px;line-height:1.15;margin:0 0 6px}
 <main class="w"><ul>
 <!-- TOOLS -->
 </ul></main>
+<script>
+// Tidiness, not security: hidden cards are still in this page's source. What they link to must have its own sign-in.
+// Open the page once with #mine to show them in this browser, or with #public to hide them again.
+{
+  const show = () => {
+    let on = location.hash === '#mine';
+    try {
+      if (on) localStorage.setItem('shelf-mine', '1');
+      if (location.hash === '#public') localStorage.removeItem('shelf-mine');
+      on = localStorage.getItem('shelf-mine') === '1';
+    } catch {}
+    for (const card of document.querySelectorAll('.mine')) card.hidden = !on;
+  };
+  addEventListener('hashchange', show);
+  show();
+}
+</script>
 </body></html>
