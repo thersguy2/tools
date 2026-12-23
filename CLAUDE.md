@@ -1,0 +1,39 @@
+# Tool shelf
+
+A public site of one-off tools: Vite, React, TypeScript, Tailwind and a restyled shadcn/ui.
+Live at https://thersguy2.github.io/tools/. README.md covers setup, folder layout and how to add a tool.
+
+## Before pushing
+
+Run `npm run check`, `npm run build` and `npm run smoke` (once per computer: `npx playwright install chromium`).
+A push to `main` goes live if the same checks pass on GitHub. GitHub Pages can serve the old page for about 10 minutes.
+
+## Don't break saved work
+
+The action bar builder (`src/action-bar/`) keeps people's bars in their own browser, with no copy anywhere else.
+
+- Keep the IndexedDB names: database `action-bar-builder`, store `s`, key `now`.
+- Keep reading the current save format (`readProject` in `state.ts`). Project files use it too. New fields need a default.
+- Saved bars store an ability's index (`*26`). Never reorder, insert or remove abilities in `abilities.ts`; add new ones at the very end of the last style. A new category goes after the last style.
+- Keep the `/action-bar-builder/` address. The homepage also uses the localStorage key `shelf-mine`.
+
+## This repository is public
+
+- Never commit game images, wiki icons, screenshots of the game's interface, or exported project files (they contain images). People add their own images in the browser.
+- The built-in frames and lettered tiles are original designs. Keep them that way: don't redraw the game's own bar or icons.
+- The RS Planner is a private Claude artifact. Only link to it from `src/tools.ts` with `hidden: true`; never copy its code or data here.
+
+## Conventions
+
+- Use relative links and asset paths, because the site is served under `/tools/`.
+- Colours, fonts and corners come from the tokens in `src/styles/globals.css`: theme `shelf` (light blue pegboard) for the homepage, `bench` (dark wine) for tools.
+- Clickable things highlight in gold on hover (`--gold`) and need a visible keyboard focus.
+- The components in `src/components/ui/` are customised. Don't let the shadcn CLI overwrite them.
+- Homepage cards are text only, with no preview images.
+- Exports are always transparent. New slots have blank keybinds.
+- When behaviour changes, update `scripts/smoke.mjs` to match.
+
+## Known gaps
+
+- One ability from the owner's Necromancy bar (slot 10, key G, an orange icon) was never identified, so it isn't in the list.
+- Constitution abilities aren't included yet.
