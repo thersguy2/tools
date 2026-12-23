@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useInstall } from '@/install'
 import { cn } from '@/lib/utils'
 import { pictureFor, styles } from './abilities'
 import { COLOURS, drawTile, FONT, geometry, ownBar, paint } from './draw'
@@ -225,6 +226,7 @@ export function App() {
   const { st, icons, images, selected, canUndo, canRedo } = useBuilder()
   const [fontReady, setFontReady] = useState(false)
   const [over, setOver] = useState(false)
+  const install = useInstall()
   const slot = st.slots[selected]
   const own = !!ownBar(st, images)
 
@@ -272,6 +274,7 @@ export function App() {
         <Button disabled={!canUndo} onClick={builder.undo}><Undo2 />Undo</Button>
         <Button disabled={!canRedo} onClick={builder.redo}><Redo2 />Redo</Button>
         <Button onClick={builder.clearBar}><Trash2 />Clear bar</Button>
+        {install && <Button onClick={install}>Install app</Button>}
       </>}
     >
       <div className={cn(WIDE, 'pt-10')}><Stage fontReady={fontReady} /></div>

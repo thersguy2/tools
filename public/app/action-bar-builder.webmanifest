@@ -1,0 +1,16 @@
+{
+  "name": "Action bar builder",
+  "short_name": "Action bar",
+  "description": "Fill a 14-slot action bar with ability icons and export it as a sharp, transparent PNG.",
+  "id": "../action-bar-builder/",
+  "start_url": "../action-bar-builder/",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#cfe1ef",
+  "theme_color": "#3f86b8",
+  "icons": [
+    { "src": "action-bar-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "action-bar-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "action-bar-full-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

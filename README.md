@@ -38,7 +38,18 @@ Every push to `main` runs all of these on GitHub and goes live only if they pass
 | `src/styles/globals.css` | Colours, fonts and corners for every page, plus each tool's accent |
 | `src/components/page.tsx` | The pegboard and shelf header that every page uses |
 | `public/` | Files copied to the site as they are |
+| `public/app/`, `src/sw.js`, `src/install.ts` | What makes the builder installable and able to open offline |
 | `public/images/` | One picture per ability, named after it. They belong to Jagex and come from the [RuneScape Wiki](https://runescape.wiki) |
+
+## Install the builder as a desktop app
+
+Open https://thersguy2.github.io/tools/action-bar-builder/ first.
+
+- Chrome or Edge: press **Install app** at the top of the page.
+- Safari on a Mac: choose **File > Add to Dock**.
+
+Chrome and Edge apps share the bar saved in that browser. A Safari app starts empty, so press **Save project file** in Safari
+first, then **Open project or layout** in the app. The app updates itself when the site changes.
 
 ## Add a tool
 

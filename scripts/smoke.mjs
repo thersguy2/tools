@@ -145,6 +145,25 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `/${path} is too wide for a phone`)
   }
   await shot('builder-phone')
+
+  // It can be installed as an app, and then opens without the internet.
+  await page.goto(`${site}action-bar-builder/`)
+  const app = await page.evaluate(async () => {
+    const link = document.querySelector('link[rel=manifest]').href
+    const manifest = await (await fetch(link)).json()
+    const icons = await Promise.all(manifest.icons.map(async (icon) => (await fetch(new URL(icon.src, link))).headers.get('content-type')))
+    await navigator.serviceWorker.ready
+    return { start: new URL(manifest.start_url, link).href, scope: new URL(manifest.scope, link).href, icons }
+  })
+  assert.deepEqual(app, { start: `${site}action-bar-builder/`, scope: site, icons: Array(3).fill('image/png') })
+  await page.waitForFunction(() => navigator.serviceWorker.controller)
+  await page.context().setOffline(true)
+  await page.reload()
+  await page.getByRole('button', { name: 'Place Soul Sap', exact: true }).waitFor()
+  await page.waitForFunction(() => { const i = document.querySelector('main img'); return i?.complete && i.naturalWidth > 0 })
+  await page.getByRole('link', { name: 'All tools' }).click()
+  await page.getByRole('heading', { name: 'Tool shelf' }).waitFor()
+  await page.context().setOffline(false)
   assert.deepEqual(errors, [])
   console.log('Smoke test passed')
 } catch (e) {

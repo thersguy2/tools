@@ -17,12 +17,15 @@ The action bar builder (`src/action-bar/`) keeps people's bars in their own brow
 - Saved bars store an ability's index (`*26`). Never reorder, insert or remove abilities in `abilities.ts`; add new ones at the very end of the last style. A new category goes after the last style.
 - Keep the `/action-bar-builder/` address. The homepage also uses the localStorage key `shelf-mine`.
 
+- The builder can be installed as an app (`public/app/action-bar-builder.webmanifest`). Never change its `id`, `start_url` or `scope`: installed copies would stop matching.
+- `src/sw.js` lets it open offline. It may only delete its own `shelf-site-` caches, and must never touch IndexedDB. Pages ask the site first, so updates show straight away.
+
 ## This repository is public
 
 - The ability icons in `public/images/` are the one exception to the next rule: the owner chose to include them. One PNG per ability, named after it (`deaths-swiftness.png`, `basic-attack-melee.png`), at the wiki's original size. Never link to pictures on the wiki or any other site.
 - Never commit other game images, screenshots of the game's interface, or exported project files (they contain images). People add their own images in the browser.
 - The built-in frames and lettered tiles (shown if a picture can't load) are original designs. Keep them that way: don't redraw the game's own bar or icons.
-- The RS Planner is a private Claude artifact. Only link to it from `src/tools.ts` with `hidden: true`; never copy its code or data here.
+- The RS Planner is a private Claude artifact. Only link to it from `src/tools.ts` with `hidden: true`; never copy its code or data here. Its desktop app is installed from the Claude desktop app, not from this repository.
 
 ## Conventions
 
