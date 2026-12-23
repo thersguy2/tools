@@ -1,46 +1,54 @@
-# Tooling
+# Tools
 
-One repository for one-off tools. Each folder in `tools/` becomes a page on the site.
+One repository for one-off tools, built with Vite, React, Tailwind and a customised shadcn/ui.
+Live at https://thersguy2.github.io/tools/
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22 or later and Git.
+
+```sh
+git clone https://github.com/thersguy2/tools.git
+cd tools
+npm install
+npm run dev
+```
+
+Open the address it prints. The page updates as you save files.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the development server |
+| `npm run check` | Checks the types |
+| `npm run build` | Builds the site into `dist/` |
+| `npm run preview` | Serves the built site |
+| `npm run smoke` | Tests the built site in a browser (run `npx playwright install chromium` once first) |
+
+Every push to `main` runs all of these on GitHub and goes live only if they pass. Pull requests are checked but not deployed.
+
+## Where things are
 
 | Path | What it is |
 |---|---|
-| `home/index.html` | The homepage. Tool cards are added at build time. |
-| `tools/<name>/` | One tool, served at `/<name>/`. |
-| `scripts/build.mjs` | Checks every tool and builds the site into `dist/`. |
-| `.github/workflows/site.yml` | Builds each pull request; builds and deploys `main`. |
-
-## First-time setup
-
-1. Create an empty repository on GitHub (no README, licence or .gitignore).
-2. In **Settings > Pages**, set **Source** to **GitHub Actions**.
-3. Push this folder to `main`:
-
-   ```sh
-   git remote add origin https://github.com/OWNER/REPO.git
-   git push -u origin main
-   ```
-
-The address appears in the finished run under **Actions**. It is normally `https://OWNER.github.io/REPO/`.
-If the first run started before step 2, open it and choose **Re-run all jobs**.
+| `src/tools.ts` | The list of tools on the homepage |
+| `pages/index.html`, `pages/main.tsx` | The homepage |
+| `pages/<name>/` | One tool, served at `/<name>/` |
+| `src/action-bar/` | The action bar builder |
+| `src/components/ui/` | The shadcn components, restyled |
+| `src/styles/globals.css` | Colours, fonts and corners for the two themes, `shelf` and `bench` |
+| `public/` | Files copied to the site as they are |
 
 ## Add a tool
 
-1. Create `tools/my-tool/index.html`. The folder name is the address, so use lowercase letters, digits and hyphens.
-2. Add `tools/my-tool/tool.json`:
+1. Create `pages/my-tool/index.html` and `pages/my-tool/main.tsx`, using `pages/action-bar-builder/` as a guide. A plain HTML tool can go in `public/my-tool/index.html` instead.
+2. Add it to `src/tools.ts`.
 
-   ```json
-   { "name": "My tool", "summary": "What it does, in one sentence.", "added": "2026-12-22" }
-   ```
+Use relative links (`../`, `./my-tool/`), because the site sits under `/tools/`.
 
-3. Use relative paths (`./style.css`, `../`), because the site sits under `/REPO/`.
+To add another shadcn component, run `npx shadcn@latest add dialog`. It picks up the theme colours; compare it with `button.tsx` for the edge and gold hover. Say no if it offers to overwrite a component that is already here.
 
-## Link to a private tool
+## Private tools
 
-This repository and its site are public, so never put a private tool's code or data here. Link to it instead: a `tool.json`
-with a `url` needs no `index.html`. Add `"hidden": true` to leave its card off the homepage until you open the site once with
-`#mine` at the end of the address (`#public` hides it again). Hiding only keeps the page tidy, because the link is still in
-the source. The tool itself must require a sign-in.
-
-## Preview locally
-
-`npm run preview`, then open http://localhost:4173. It needs Node 22 or later and Python 3. There is nothing to install.
+This repository and its site are public, so never put private code, data or game images here. Link to a private tool from
+`src/tools.ts` with its full address and `hidden: true`. Its card appears only after you open the site once with `#mine` at
+the end of the address (`#public` hides it again). That only keeps the page tidy, so the tool itself must require a sign-in.

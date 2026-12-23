@@ -81,7 +81,7 @@ export async function readProject(data: unknown) {
   st.slots = st.slots.map((_, n) => {
     const slot = slots[n] ?? {}
     const id = String(slot.i ?? '')
-    const known = has(id) || (/^\*\d+$/.test(id) && !!abilities[+id.slice(1)])
+    const known = (/^\*\d+$/.test(id) && !!abilities[+id.slice(1)]) || has(id)
     return { i: known ? id : '', k: old.v === 2 ? String(slot.k ?? '').slice(0, 5) : '', z: Math.min(200, Math.max(50, Number(slot.z) || 100)) }
   })
   return { st, icons, images }
