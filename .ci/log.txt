@@ -1,18 +1,14 @@
 + '[' '!' -f package-lock.json ']'
-+ npm install --no-audit --no-fund react react-dom radix-ui class-variance-authority clsx tailwind-merge lucide-react sonner
++ npm ci --no-audit --no-fund
 
-added 78 packages in 7s
-+ npm install --no-audit --no-fund -D vite @vitejs/plugin-react tailwindcss @tailwindcss/vite typescript @types/react @types/react-dom @types/node playwright
-
-added 41 packages in 8s
+added 122 packages in 4s
 + npm run check
 
 > check
 > tsc --noEmit
 
-src/action-bar/state.ts(84,69): error TS2339: Property 'slice' does not exist on type 'never'.
-+ echo CHECK=2
-CHECK=2
++ echo CHECK=0
+CHECK=0
 + npm run build
 
 > build
@@ -23,14 +19,14 @@ transforming...
 ✓ 2361 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/action-bar-builder/index.html            0.80 kB │ gzip:  0.46 kB
+dist/action-bar-builder/index.html            0.80 kB │ gzip:  0.47 kB
 dist/index.html                               0.94 kB │ gzip:  0.55 kB
 dist/assets/globals-XEawxaUP.css             27.13 kB │ gzip:  5.98 kB
 dist/assets/home-_gnaOddn.js                  2.67 kB │ gzip:  1.32 kB
-dist/assets/action-bar-builder-A-Pw6slE.js  200.76 kB │ gzip: 66.29 kB
+dist/assets/action-bar-builder-BKzqZUog.js  200.76 kB │ gzip: 66.29 kB
 dist/assets/globals-IUBu4sAr.js             249.45 kB │ gzip: 77.61 kB
 
-[32m✓ built in 327ms[39m
+[32m✓ built in 302ms[39m
 + echo BUILD=0
 BUILD=0
 + npx playwright install --with-deps chromium
