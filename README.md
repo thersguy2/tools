@@ -55,6 +55,8 @@ first, then **Open project or layout** in the app. The app updates itself when t
 
 ## Voiceover trimmer
 
+Unlisted: its card shows only after opening the site once with `#mine`, but anyone with the address can use it.
+
 Open a raw recording and its gaps are trimmed straight away. **Find retakes** then turns the speech into words, compares them with the script and keeps one good take of each line.
 
 - The recording never leaves the computer. The speech model (Whisper) comes from huggingface.co the first time and runs in the browser. Chrome or Edge is much faster, because they can use the graphics card.

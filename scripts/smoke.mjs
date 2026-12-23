@@ -34,10 +34,11 @@ try {
 
   // Homepage: private links stay hidden until #mine.
   await page.goto(site)
-  assert.equal(await page.locator('main a').count(), 2)
+  assert.equal(await page.locator('main a').count(), 1)
   await shot('home')
   await page.goto(`${site}#mine`)
   await page.locator('main a').nth(2).waitFor()
+  assert.equal(await page.locator('main a').count(), 3)
   await page.locator('main a').first().hover()
   await page.waitForTimeout(400)
   await shot('home-mine-hover')

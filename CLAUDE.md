@@ -22,6 +22,7 @@ The action bar builder (`src/action-bar/`) keeps people's bars in their own brow
 
 The voiceover trimmer (`src/voiceover/`) remembers each recording's transcript and cuts, never its audio.
 
+- The owner wants it unlisted: keep `hidden: true` in `src/tools.ts` and `noindex` on its page.
 - Keep its IndexedDB names: database `voiceover-trimmer`, store `s`, key `file name|size`. `Saved` in `saved.ts` is the format; new fields need a default.
 - `readScript` reads what Script desk's "Copy as text" gives (`## 4:10 | Name`, `Notes:`, `Script:`), and `readBackup` its backup file. Script desk is a private Claude artifact: never copy its code or scripts here.
 - Recordings must never be uploaded. Only the speech model is downloaded.
