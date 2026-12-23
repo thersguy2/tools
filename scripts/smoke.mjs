@@ -39,6 +39,19 @@ try {
   await page.locator('main a').first().click()
   await page.getByRole('heading', { name: 'Action bar builder' }).waitFor()
 
+  // Dark mode is remembered on every page.
+  const mode = () => page.evaluate(() => document.documentElement.dataset.mode)
+  assert.equal(await mode(), 'light')
+  await page.getByRole('button', { name: 'Dark mode' }).click()
+  await page.getByRole('link', { name: 'All tools' }).click()
+  await page.getByRole('button', { name: 'Light mode' }).waitFor()
+  assert.equal(await mode(), 'dark')
+  await shot('home-dark')
+  await page.getByRole('button', { name: 'Light mode' }).click()
+  await page.locator('main a').first().click()
+  await page.getByRole('heading', { name: 'Action bar builder' }).waitFor()
+  assert.equal(await mode(), 'light')
+
   // Work saved by the first version of the builder still loads.
   const old = await png('x', 64)
   await page.evaluate((src) => new Promise((resolve) => {

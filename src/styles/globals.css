@@ -27,12 +27,52 @@
   --gold: #dcbc6c;
   --gold-ink: #7d5c14;
   --edge: #a3c0d6;
+  --lip: #ffffff;
+  --shade: #35597829;
+  --dot: #afcbdf;
+  --halo: #e3eff8;
+  --check-a: #e3edf5;
+  --check-b: #f3f8fc;
   --radius: 0.875rem;
   --face: 'Familjen Grotesk', system-ui, sans-serif;
   --face-display: 'Familjen Grotesk', system-ui, sans-serif;
 }
 :root[data-theme='bench'] {
   --primary: #85495b;
+}
+/* The same shelf at night. data-mode is set before the page draws (vite.config.ts) and by the button in page.tsx. */
+:root[data-mode='dark'] {
+  color-scheme: dark;
+  --background: #15263a;
+  --foreground: #e8f1f9;
+  --card: #1f364e;
+  --card-foreground: #e8f1f9;
+  --popover: #1f364e;
+  --popover-foreground: #e8f1f9;
+  --primary: #8fc3e8;
+  --primary-foreground: #10263a;
+  --secondary: #1c3148;
+  --secondary-foreground: #e8f1f9;
+  --muted: #304b65;
+  --muted-foreground: #a8c0d4;
+  --accent: #2c4055;
+  --accent-foreground: #e8f1f9;
+  --border: #4d6d89;
+  --input: #5a7c99;
+  --ring: #8fc0ff;
+  --gold: #cdb273;
+  --gold-ink: #dcc48c;
+  --edge: #0d1a29;
+  --lip: #29445f;
+  --shade: #0004;
+  --dot: #223c56;
+  --halo: #1b3148;
+  --check-a: #1a2f45;
+  --check-b: #223b54;
+}
+:root[data-theme='bench'][data-mode='dark'] {
+  --primary: #c493a2;
+  --primary-foreground: #2b1019;
 }
 
 @theme inline {
@@ -71,11 +111,11 @@
 }
 
 @utility pegboard {
-  background-image: radial-gradient(circle, #afcbdf 0 2.5px, #e3eff8 3px 3.5px, transparent 4px);
+  background-image: radial-gradient(circle, var(--dot) 0 2.5px, var(--halo) 3px 3.5px, transparent 4px);
   background-size: 32px 32px;
 }
 @utility checker {
-  background: repeating-conic-gradient(#e3edf5 0 25%, #f3f8fc 0 50%) 0 0 / 24px 24px;
+  background: repeating-conic-gradient(var(--check-a) 0 25%, var(--check-b) 0 50%) 0 0 / 24px 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {

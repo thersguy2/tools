@@ -27,6 +27,7 @@ The action bar builder (`src/action-bar/`) keeps people's bars in their own brow
 
 - Use relative links and asset paths, because the site is served under `/tools/`.
 - Every page looks like part of the homepage: light blue pegboard, white cards, the same font and shelf header (`src/components/page.tsx`). Colours, fonts and corners come from the tokens in `src/styles/globals.css`.
+- Every page has light and dark mode: `data-mode` on `<html>`, localStorage key `shelf-mode`, first visit follows the device. Use the tokens instead of fixed colours so both work, and check both. Exports must not change with the mode.
 - A tool may have one muted accent of its own (`--primary`, set by `data-theme` on `<html>`). The action bar builder's is a soft wine. Don't bring back full dark wine pages.
 - The builder still loads Alegreya Sans because exported tiles and keybinds are drawn with it. Changing it changes people's exports.
 - Clickable things get a quiet highlight on hover: a thin soft gold edge (`--gold`) and at most a faint cream fill, no thick rings or glow. Use `--gold-ink` for gold text. They also need a visible keyboard focus.

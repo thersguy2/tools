@@ -101,7 +101,7 @@ function Stage({ fontReady }: { fontReady: boolean }) {
     else if (dragged && dragged.from !== slot) builder.swap(dragged.from, slot)
   }
   return (
-    <div className="checker overflow-x-auto rounded-lg border-8 border-white px-4 py-8 shadow-[0_1px_2px_#35597833,0_10px_24px_#35597829]">
+    <div className="checker overflow-x-auto rounded-lg border-8 border-card px-4 py-8 shadow-[0_1px_2px_var(--shade),0_10px_24px_var(--shade)]">
       <div ref={stage} className="min-w-0">
         <div data-testid="bar" className="relative mx-auto" style={{ width: g.W * unit, height: g.H * unit }}>
           <canvas ref={canvas} aria-hidden className="block size-full" />
