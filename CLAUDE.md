@@ -36,4 +36,4 @@ The action bar builder (`src/action-bar/`) keeps people's bars in their own brow
 ## Known gaps
 
 - One ability from the owner's Necromancy bar (slot 10, key G, an orange icon) was never identified, so it isn't in the list.
-- Constitution abilities aren't included yet.
+- The Constitution list leaves out the 15 Barbarian Assault abilities (stances and shouts). If they're wanted, add them at the end of Constitution.

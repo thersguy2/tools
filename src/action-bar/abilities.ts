@@ -7,10 +7,11 @@ const STYLES: [string, Pair[]][] = [
 ['Melee',[['Basic',"Basic Attack|Adaptive Strike|Rend|Fury|Greater Fury|Backhand|Punish|Barge|Greater Barge|Bladed Dive|Chaos Roar"],['Enhanced',"Assault|Hurricane|Flurry|Greater Flurry|Dismember|Slaughter|Massacre"],['Ultimate',"Overpower|Pulverise|Berserk|Meteor Strike"],['Utility',"Dive"]]],
 ['Ranged',[['Basic',"Basic Attack|Piercing Shot|Binding Shot|Galeshot|Ricochet|Greater Ricochet"],['Enhanced',"Snap Shot|Snipe|Bombardment|Rapid Fire|Corruption Shot|Shadow Tendrils|Imbue: Shadows"],['Ultimate',"Deadshot|Death's Swiftness|Greater Death's Swiftness"],['Utility',"Escape|Quiver ammo slot 1|Quiver ammo slot 2"]]],
 ['Magic',[['Basic',"Basic Attack|Sonic Wave|Greater Sonic Wave|Dragon Breath|Impact|Combust|Chain|Greater Chain|Concentrated Blast|Greater Concentrated Blast"],['Enhanced',"Wild Magic|Asphyxiate|Corruption Blast|Smoke Tendrils|Magma Tempest|Magma Tempest (Targeted)"],['Ultimate',"Omnipower|Sunshine|Greater Sunshine|Tsunami"],['Utility',"Surge|Runic Charge|Golden Touch|Sanguine Offering"]]],
-['Defensive',[['Basic',"Freedom|Bash|Provoke|Anticipation|Divert|Resonance|Preparation"],['Threshold',"Revenge|Devotion|Reflect|Debilitate"],['Ultimate',"Immortality|Rejuvenate|Barricade|Natural Instinct"],['Utility',"Aggression|Cease|Unsullied"]]]]
+['Defensive',[['Basic',"Freedom|Bash|Provoke|Anticipation|Divert|Resonance|Preparation"],['Threshold',"Revenge|Devotion|Reflect|Debilitate"],['Ultimate',"Immortality|Rejuvenate|Barricade|Natural Instinct"],['Utility',"Aggression|Cease|Unsullied"]]],
+['Constitution',[['Basic',"Siphon|Tuska's Wrath|Sacrifice|Storm Shards"],['Threshold',"Shatter|Reprisal"],['Ultimate',"Guthix's Blessing|Onslaught|Ice Asylum"],['Special',"Weapon Special Attack|Essence of Finality"],['Utility',"Eat Food|Ingenuity of the Humans|Limitless|Incite|Demon Slayer|Dragon Slayer|Undead Slayer|Vampyre Slayer|Vital Drain|Slayer's Insight|Kuradal's Favour"]]]]
 
-const TINT: Record<string, Pair> = { Melee: ['#b9604f', '#4c1a1c'], Ranged: ['#7f9a52', '#2c3d1b'], Magic: ['#5b8fc4', '#1c2f5c'], Defensive: ['#9a9087', '#39332f'] }
-const SIDES: Record<string, number> = { Basic: 3, Enhanced: 4, Threshold: 4, Ultimate: 5, Utility: 6 }
+const TINT: Record<string, Pair> = { Melee: ['#b9604f', '#4c1a1c'], Ranged: ['#7f9a52', '#2c3d1b'], Magic: ['#5b8fc4', '#1c2f5c'], Defensive: ['#9a9087', '#39332f'], Constitution: ['#c2a04c', '#46340f'] }
+const SIDES: Record<string, number> = { Basic: 3, Enhanced: 4, Threshold: 4, Ultimate: 5, Utility: 6, Special: 8 }
 
 export type Ability = { index: number; name: string; label: string; short: string; light: string; dark: string; sides: number }
 export type Group = { type: string; abilities: Ability[] }

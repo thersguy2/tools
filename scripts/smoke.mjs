@@ -75,6 +75,12 @@ try {
   await page.locator('[data-slot-index="2"]').dragTo(page.locator('[data-slot-index="5"]'))
   assert.match(await slot(6), /Living Death/)
 
+  // The last category opens and its abilities can be placed.
+  await page.getByRole('button', { name: /^Constitution/ }).click()
+  await page.locator('[data-slot-index="3"]').click()
+  await page.getByRole('button', { name: 'Place Onslaught' }).click()
+  assert.match(await slot(4), /Onslaught/)
+
   // Bar image, sizes and layout controls.
   await page.getByRole('combobox', { name: 'Frame' }).click()
   await page.getByRole('option', { name: 'My own bar image' }).click()
