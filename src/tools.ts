@@ -10,5 +10,5 @@ export type Tool = {
 export const tools: Tool[] = [
   { name: 'Action bar builder', summary: 'Fill a 14-slot action bar with your own ability icons and export it as a sharp, transparent PNG.', href: './action-bar-builder/' },
   { name: 'Voiceover trimmer', summary: 'Trim the gaps and drop the retakes from a voiceover, then export a WAV or an Audition session.', href: './voiceover-trimmer/', hidden: true },
-  { name: 'The RS Planner', summary: 'Private daily planner application', href: 'https://claude.ai/artifact/QTABFdNomtvkDbiJJ8ktL4', hidden: true },
+  { name: 'Polaris', summary: 'Private daily planner application', href: 'https://claude.ai/artifact/QTABFdNomtvkDbiJJ8ktL4', hidden: true },
 ]

@@ -37,7 +37,7 @@ The voiceover trimmer (`src/voiceover/`) remembers each recording's transcript a
 - The ability icons in `public/images/` are the one exception to the next rule: the owner chose to include them. One PNG per ability, named after it (`deaths-swiftness.png`, `basic-attack-melee.png`), at the wiki's original size. Never link to pictures on the wiki or any other site.
 - Never commit other game images, screenshots of the game's interface, or exported project files (they contain images). People add their own images in the browser.
 - The built-in frames and lettered tiles (shown if a picture can't load) are original designs. Keep them that way: don't redraw the game's own bar or icons.
-- The RS Planner is a private Claude artifact. Only link to it from `src/tools.ts` with `hidden: true`; never copy its code or data here. Its desktop app is installed from the Claude desktop app, not from this repository.
+- Polaris (once called The RS Planner) is a private Claude artifact. Only link to it from `src/tools.ts` with `hidden: true`; never copy its code or data here. Its desktop app is installed from the Claude desktop app, not from this repository.
 
 ## Conventions
 
