@@ -1,6 +1,6 @@
 import { isLabel, labelsOf, nameLabel, splitLabels, timeLabel } from './labels'
 import { plain, type Script } from './script'
-import { FPS, quietest } from './speech'
+import { FPS, quietest, speechLine } from './speech'
 import type { Marker, Range } from './wav'
 
 export type Word = { t: string; s: number; e: number }
@@ -435,11 +435,20 @@ export function rejoin(pieces: Piece[], level: Float32Array, script: Script | nu
 export const between = (level: Float32Array, a: Word, b: Word) => quietest(level, ((a.s + a.e) / 2) * FPS, ((b.s + b.e) / 2) * FPS) / FPS
 
 /** What stays, with every pause shortened to `pause` seconds. Cut pieces never leak in. */
-export function keptRanges(pieces: Piece[], pause: number, length: number): (Range & { first: Piece })[] {
+export function keptRanges(pieces: Piece[], pause: number, length: number, level?: Float32Array): (Range & { first: Piece })[] {
   const before = pieces.map((p, i) => (i ? p.s - pieces[i - 1].e : p.s * 2))
   const after = pieces.map((p, i) => (i < pieces.length - 1 ? pieces[i + 1].s - p.e : (length - p.e) * 2))
   const lead = before.map((x) => Math.min(x / 2, pause * 0.4))
   const tail = after.map((x) => Math.min(x / 2, pause * 0.6))
+  // Quiet that is already inside a line, from its edge at `at` inwards. It is part of the pause that will be heard.
+  const line = level?.length ? speechLine(level) : 0
+  const inside = (at: number, step: 1 | -1, end: number) => {
+    if (!level?.length) return 0
+    let i = Math.round(at * FPS) - (step < 0 ? 1 : 0)
+    const from = i
+    while (i >= 0 && i < level.length && (end * FPS - i) * step > 0 && level[i] < line) i += step
+    return Math.abs(i - from) / FPS
+  }
   // A cut made mid-flow has no silence beside it, so the next line would come in too soon. The silence on the other side makes up for it.
   let a = -1
   pieces.forEach((p, b) => {
@@ -447,7 +456,8 @@ export function keptRanges(pieces: Piece[], pause: number, length: number): (Ran
     if (a >= 0 && b > a + 1) {
       const end = pieces[a].words.at(-1)?.t ?? ''
       const want = pause * (/[.!?]["”')]*$/.test(end) ? 1 : /[,;:]["”')]*$/.test(end) ? 0.7 : 0.4)
-      const spare = (x: number, used: number) => Math.max(0, Math.min(want - tail[a] - lead[b], x - 0.08 - used))
+      const have = inside(pieces[a].e, -1, pieces[a].s) + inside(p.s, 1, p.e)
+      const spare = (x: number, used: number) => Math.max(0, Math.min(want - have - tail[a] - lead[b], x - 0.08 - used))
       lead[b] += spare(before[b], lead[b])
       tail[a] += spare(after[a], tail[a])
     }

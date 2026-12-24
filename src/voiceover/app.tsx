@@ -147,7 +147,7 @@ export function App() {
 
   const read = useMemo(() => (used.trim() ? readScript(used) : null), [used])
   const slow = useDeferredValue(pause)
-  const ranges = useMemo(() => (take ? keptRanges(pieces, slow, take.seconds) : []), [take, pieces, slow])
+  const ranges = useMemo(() => (take ? keptRanges(pieces, slow, take.seconds, take.level) : []), [take, pieces, slow])
   const total = lengthOf(ranges)
   const cuts = pieces.filter((p) => p.cut).length
   const checks = pieces.filter((p) => !p.cut && p.check).length

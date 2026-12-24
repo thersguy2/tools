@@ -78,3 +78,16 @@ export function quietest(level: Float32Array, from: number, to: number) {
   }
   return best
 }
+
+const lines = new WeakMap<Float32Array, number>()
+/** Where speech starts, in decibels, worked out from the whole recording. */
+export function speechLine(level: Float32Array): number {
+  let line = lines.get(level)
+  if (line === undefined) {
+    const sorted = Float32Array.from(level).sort()
+    const floor = Math.max(-80, sorted[Math.floor((sorted.length - 1) * 0.1)])
+    line = floor + Math.max(4, (sorted[Math.floor((sorted.length - 1) * 0.95)] - floor) * 0.35)
+    lines.set(level, line)
+  }
+  return line
+}

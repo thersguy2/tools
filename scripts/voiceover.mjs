@@ -129,6 +129,11 @@ export function checkTakes() {
     assert.ok(a.e <= 2 && b.s >= 4, 'cut speech leaked in')
   }
 
+  // Quiet already inside a line counts towards the pause, so no extra dead air is added.
+  const quietEnd = new Float32Array(700).fill(-20).fill(-70, 170, 200).fill(-70, 400, 500)
+  const [before, after] = keptRanges(flow('done.'), 0.5, 7, quietEnd)
+  assert.ok(Math.abs(before.e - 1.7 + 5 - after.s - 0.5) < 0.02, `the pause is ${before.e - 1.7 + 5 - after.s} s`)
+
   // An hour of speech is worked out quickly.
   const bits = ['ka', 'lo', 'mi', 'ten', 'ras', 'vo', 'shi', 'pul', 'ger', 'dan', 'fe']
   const word = (n) => bits[n % 11] + bits[Math.floor(n / 11) % 11] + bits[Math.floor(n / 121) % 11]
