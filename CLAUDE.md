@@ -32,6 +32,15 @@ The voiceover trimmer (`src/voiceover/`) remembers each recording's transcript a
 - Its speech engine and worker are left out of `sw.js` (`HEAVY` in `vite.config.ts`), so installing the builder stays small.
 - Never commit anyone's recordings. The checks make their own tones and made-up transcripts.
 
+The Premiere plugin (`premiere/`) cuts pauses for the owner's podcast. It isn't part of the site.
+
+- It must never edit the open sequence. It exports it as Final Cut Pro XML, cuts that and imports it as a new one, because Premiere's plugin API has no razor.
+- Only pauses are cut, never words. Cutting filler with Script desk's channel insights is a possible later step.
+- `cut.ts`, `pauses.ts` and `xmeml.ts` never touch Premiere, so `scripts/premiere.mjs` can check them. `premiere.ts` holds every call to Premiere or the disk.
+- It shares `src/voiceover/speech.ts` and `wav.ts` with the trimmer, so changes there affect both.
+- Its runtime isn't a browser: no DOMParser, Web Audio, CSS grid or `hidden` attribute. Adobe's docs are at github.com/AdobeDocs/uxp-premiere-pro.
+- Never change the `id` in its manifest: an installed copy would stop updating.
+
 ## This repository is public
 
 - The ability icons in `public/images/` are the one exception to the next rule: the owner chose to include them. One PNG per ability, named after it (`deaths-swiftness.png`, `basic-attack-melee.png`), at the wiki's original size. Never link to pictures on the wiki or any other site.

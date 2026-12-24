@@ -9,8 +9,9 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "build": "vite build",
+    "premiere": "vite build --config premiere/vite.config.ts",
     "preview": "vite preview",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "npm run premiere && node scripts/smoke.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
@@ -24,6 +25,7 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@adobe/premierepro": "^27.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

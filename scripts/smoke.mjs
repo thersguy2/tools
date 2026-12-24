@@ -4,10 +4,13 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { deflateRawSync } from 'node:zlib'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkCuts, checkPanel, checkPauses } from './premiere.mjs'
 import { checkAudio, checkTakes, say, tones } from './voiceover.mjs'
 
 checkTakes()
 await checkAudio()
+checkPauses()
+checkCuts()
 
 const server = await preview({ preview: { port: 4173, strictPort: true } })
 const site = 'http://localhost:4173/'
@@ -232,6 +235,9 @@ try {
   await page.getByRole('heading', { name: 'Tool shelf' }).waitFor()
   await page.context().setOffline(false)
   assert.deepEqual(errors, [])
+
+  // The Premiere plugin.
+  await checkPanel(browser)
   console.log('Smoke test passed')
 } catch (e) {
   await shot('failure').catch(() => {})

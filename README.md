@@ -22,7 +22,8 @@ Open the address it prints. The page updates as you save files.
 | `npm run check` | Checks the types |
 | `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Serves the built site |
-| `npm run smoke` | Tests the built site in a browser (run `npx playwright install chromium` once first) |
+| `npm run premiere` | Builds the Premiere plugin into `dist-premiere/` |
+| `npm run smoke` | Tests the built site and the Premiere plugin in a browser (run `npx playwright install chromium` once first) |
 
 Every push to `main` runs all of these on GitHub and goes live only if they pass. Pull requests are checked but not deployed.
 
@@ -36,6 +37,8 @@ Every push to `main` runs all of these on GitHub and goes live only if they pass
 | `src/action-bar/` | The action bar builder |
 | `src/voiceover/` | The voiceover trimmer |
 | `scripts/voiceover.mjs` | Checks how the trimmer picks takes and cuts audio. `npm run smoke` runs it |
+| `premiere/` | Pause Cutter, the Premiere plugin. Not part of the site |
+| `scripts/premiere.mjs` | Checks the plugin against a stand-in for Premiere. `npm run smoke` runs it |
 | `src/components/ui/` | The shadcn components, restyled |
 | `src/styles/globals.css` | Colours, fonts and corners for every page, plus each tool's accent |
 | `src/components/page.tsx` | The pegboard and shelf header that every page uses |
@@ -62,6 +65,20 @@ Open a raw recording and its gaps are trimmed straight away. **Find retakes** th
 - The recording never leaves the computer. The speech model (Whisper) comes from huggingface.co the first time and runs in the browser. Chrome or Edge is much faster, because they can use the graphics card.
 - For a script from Script desk, use **More**, then **Trim the voiceover**, which opens this page with the script filled in. **Copy as text** and pasting works too. Its notes and [cues] are ignored, and its sections become markers.
 - **Finished WAV** copies the kept audio unchanged. **Audition session** is Final Cut Pro XML, which Audition and Premiere open. Keep it in the same folder as the recording.
+
+## Pause Cutter for Premiere
+
+A Premiere panel that cuts the pauses out of a podcast, on every video and audio track at once. It needs Premiere 25.6 or later.
+
+**Install:** run `npm run premiere`, then double-click `dist-premiere/pause-cutter.ccx`. Creative Cloud warns that it isn't from Adobe's marketplace; choose **Install**. Open it in Premiere from **Window > UXP Plugins > Pause Cutter**.
+If it won't install, add `dist-premiere/plugin/manifest.json` in Adobe's UXP Developer Tool and press **Load** (turn on Developer Mode in Premiere's Plugins settings first).
+
+**Use:** open the sequence, press **Find pauses**, move the sliders until the list looks right, then **Make the cuts**. The result is a new sequence called "… (pauses cut)". The original is never changed.
+
+- It listens to the sequence's mix, so a pause is only cut when everyone is quiet. Mute tracks it should ignore, such as a camera's scratch sound.
+- Do this before adding music, titles, effects or captions. Every track is cut, and the copy goes through Final Cut Pro XML, which drops captions and some effects.
+- Premiere adds its own copies of the clips to the project along with the new sequence. They point at the same files.
+- If it can't get the audio itself, export the whole sequence as a WAV and press **Use my own WAV**.
 
 ## Add a tool
 

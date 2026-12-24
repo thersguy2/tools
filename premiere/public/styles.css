@@ -1,0 +1,25 @@
+/* Premiere's plugin runtime supports only part of CSS: no grid, transitions, font shorthand or text-transform, and no hidden attribute. */
+body { margin: 0; font-family: 'Adobe Clean', system-ui, sans-serif; padding: 14px; font-size: 13px; overflow-y: auto; --text: #e6e6e6; --soft: #a8a8a8; --line: #454545; --bad: #ff9b8f; color: var(--text); background-color: #232323; }
+body.light { --text: #222222; --soft: #5e5e5e; --line: #c9c9c9; --bad: #b3261e; background-color: #f3f3f3; }
+.label, .hint { color: var(--soft); font-size: 12px; }
+.name { font-size: 15px; font-weight: bold; margin-top: 2px; }
+.top { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.setting { margin-bottom: 14px; }
+.setting input { width: 100%; margin: 4px 0 0 0; }
+.line { display: flex; justify-content: space-between; }
+.value { color: var(--soft); margin-left: 8px; }
+.hint { margin-top: 4px; }
+.check { display: flex; flex-wrap: nowrap; align-items: center; }
+.check input { margin: 0 8px 0 0; }
+.buttons { display: flex; flex-wrap: wrap; margin-top: 14px; }
+.buttons.buttons button { margin: 0 8px 8px 0; }
+.status { min-height: 18px; margin-top: 4px; white-space: pre-wrap; }
+.status.bad { color: var(--bad); }
+.summary { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: bold; }
+#list { margin: 8px 0; }
+.row { display: flex; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.row input { margin: 0 10px 0 0; }
+.row .go { flex-grow: 1; cursor: pointer; }
+.row .go:hover, .row .go:focus { text-decoration: underline; }
+/* Last, so it wins. */
+.off { display: none; }

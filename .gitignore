@@ -1,4 +1,5 @@
 dist/
+dist-premiere/
 node_modules/
 test-results/
 .DS_Store

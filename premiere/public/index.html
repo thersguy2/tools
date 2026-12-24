@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Pause Cutter</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="top">
+      <div class="label">Sequence</div>
+      <div id="sequence" class="name">None open</div>
+    </div>
+
+    <div class="setting">
+      <div class="line"><span>Cut pauses longer than</span><span id="shortest-value" class="value"></span></div>
+      <input id="shortest" type="range" min="0.3" max="3" step="0.1">
+    </div>
+    <div class="setting">
+      <div class="line"><span>Leave this much pause</span><span id="leave-value" class="value"></span></div>
+      <input id="leave" type="range" min="0.1" max="1" step="0.05">
+    </div>
+    <div class="setting">
+      <div class="line"><span>What counts as quiet</span><span id="quiet-value" class="value"></span></div>
+      <input id="quiet" type="range" min="-12" max="12" step="1">
+      <div class="hint">Lower it if soft words get cut. Raise it if room noise or breaths stop pauses being found.</div>
+    </div>
+    <label class="check"><input id="ends" type="checkbox"><span>Trim the quiet start and end too</span></label>
+
+    <div class="buttons">
+      <button id="find">Find pauses</button>
+      <button id="cut" disabled>Make the cuts</button>
+    </div>
+    <div id="status" class="status"></div>
+    <div id="help" class="buttons off">
+      <button id="wav">Use my own WAV</button>
+      <button id="preset">Choose a WAV preset</button>
+    </div>
+
+    <div id="found" class="off">
+      <div id="summary" class="summary"></div>
+      <div class="hint">Click a time to go there. Untick a pause to keep it.</div>
+      <div id="list"></div>
+      <button id="more" class="off">Show more</button>
+    </div>
+    <script src="index.js"></script>
+  </body>
+</html>
