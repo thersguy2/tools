@@ -77,6 +77,21 @@ export function checkTakes() {
   assert.deepEqual(kept(run('', 'Hello there everyone', '')), ['Hello there everyone'])
   assert.deepEqual(kept(run(SCRIPT, '')), [])
 
+  // Timestamps and section names said out loud are kept, however they were said or written down.
+  const LABELS = '## 0:00 | Intro\nScript:\nI made a brand new main account.\n\n## 3:20 | Mining\nScript:\nThe quest requires 65 mining to start.\n\n## 1:01:30 | Cape\nScript:\nNow we set up for the cape fight.\n\n## Outro\nScript:\nThanks for watching everyone.'
+  const [one, mine, cape, bye] = ['I made a brand new main account.', 'The quest requires 65 mining to start.', 'Now we set up for the cape fight.', 'Thanks for watching everyone.']
+  for (const time of ['3:20.', '3.20', '320', 'three twenty', 'Three-twenty.', '3 minutes and 20 seconds']) {
+    const all = ['Intro.', one, time, mine, 'one hour one minute thirty seconds', cape, 'Outro.', bye]
+    assert.deepEqual(kept(run(LABELS, ...all)), all)
+    assert.deepEqual(run(LABELS, ...all).missing, [])
+    // The line straight after it was fluffed and started again without saying the time.
+    assert.deepEqual(kept(run(LABELS, `Intro. ${one}`, `${time} The quest requires`, mine, cape, `Outro, ${bye}`)), ['Intro.', one, time, mine, cape, 'Outro,', bye])
+  }
+  assert.deepEqual(run(LABELS, 'in Tro.', one, '3 -20', mine, '10130', cape, 'out row').pieces.map((p) => p.check), [undefined, undefined, undefined, undefined, undefined, undefined, 'off'])
+  // Said twice, it is kept once, with the good take.
+  assert.deepEqual(kept(run(LABELS, '3:20 The quest requires', `3:20 ${mine}`)), ['3:20', mine])
+  assert.deepEqual(kept(run('', 'Intro', 'So today we are going to the', 'So today we are going to the Abyss.', '3:20', 'It has runes.', 'Outro')), ['Intro', 'So today we are going to the Abyss.', '3:20', 'It has runes.', 'Outro'])
+
   // An hour of speech is worked out quickly.
   const bits = ['ka', 'lo', 'mi', 'ten', 'ras', 'vo', 'shi', 'pul', 'ger', 'dan', 'fe']
   const word = (n) => bits[n % 11] + bits[Math.floor(n / 11) % 11] + bits[Math.floor(n / 121) % 11]

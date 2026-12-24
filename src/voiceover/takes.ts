@@ -1,3 +1,4 @@
+import { isLabel, labelsOf, nameLabel, splitLabels, timeLabel } from './labels'
 import { plain, type Script } from './script'
 import { FPS, quietest } from './speech'
 import type { Marker, Range } from './wav'
@@ -9,7 +10,8 @@ export type Reason = 'retake' | 'repeat' | 'remark' | 'noise'
 export type Piece = Range & { words: Word[]; cut: boolean; reason?: Reason; check?: 'off' | 'join' | 'unclear'; section: number }
 export type Result = { pieces: Piece[]; missing: string[] }
 
-type Spoken = Word & { n: string; phrase: number; first: boolean; last: boolean; at: number; match: boolean }
+/** `parts` are the words heard. A spoken timestamp such as "four ten" is one Spoken with two parts. */
+type Spoken = Word & { n: string; parts: Word[]; phrase: number; first: boolean; last: boolean; at: number; match: boolean }
 
 const REMARK = /\b(try (that|this|it) again|(do|say|start|redo|read) (that|this|it)( line| part| one)? (again|over)|start(ing)? over|one more time|from the top|let me (redo|restart|retry|start)|take (two|three|four|\d+)|scratch that|messed (that|it) up|screwed (that|it) up|cut that)\b/i
 const SLIP = /^\W*(sorry|oops|whoops|ugh|argh|damn( it)?|shit|fuck|crap|god|no|nope|okay|ok|um+|uh+|er+|again)\W*$/i
@@ -17,6 +19,7 @@ const SLIP = /^\W*(sorry|oops|whoops|ugh|argh|damn( it)?|shit|fuck|crap|god|no|n
 /** 0 for the same word, 1 for a different one. Near misses count, because names are often misheard. */
 function apart(a: string, b: string) {
   if (a === b) return 0
+  if (isLabel(a) || isLabel(b)) return 1
   const A = a.length
   const B = b.length
   if (A < 4 || B < 4 || Math.abs(A - B) > 3) return 1
@@ -86,7 +89,8 @@ function follow(words: Spoken[], script: string[]) {
 }
 
 /** Picks the words that read the script once, start to finish: the cleanest takes, and the later one when it's close. */
-function choose(words: Spoken[], length: number) {
+function choose(words: Spoken[], script: string[]) {
+  const length = script.length
   const N = words.length
   const keep = new Set<Spoken>()
   if (!N) return keep
@@ -94,7 +98,10 @@ function choose(words: Spoken[], length: number) {
   words.forEach((w, i) => { if (w.match) final.set(w.at, i) })
   const best = new Float64Array(N)
   const back = new Int32Array(N).fill(-1)
-  const missed = (a: number, b: number) => Math.max(0, b - a - 1)
+  // Going without a timestamp costs more than any awkward join, so it stays even when the line after it was fluffed.
+  const upTo = new Float64Array(length + 1)
+  script.forEach((n, i) => { upTo[i + 1] = upTo[i] + (isLabel(n) ? 4 : 1) })
+  const missed = (a: number, b: number) => (b > a + 1 ? upTo[b] - upTo[a + 1] : 0)
   for (let i = 0; i < N; i++) {
     const w = words[i]
     const own = w.match ? (final.get(w.at)! > i ? 0.12 : 0) : 0.6
@@ -165,13 +172,34 @@ function shared(a: Spoken[], b: Spoken[]) {
   return row[b.length]
 }
 
-export function findTakes(phrases: Phrase[], level: Float32Array, script: Script | null): Result {
+export function findTakes(heard: Phrase[], level: Float32Array, script: Script | null): Result {
+  const labels = labelsOf(script)
+  const label: string[] = []
+  // Every spoken timestamp or section name becomes a part of its own.
+  const phrases = heard.flatMap((p) => {
+    const runs = splitLabels(p.words.filter((w) => plain(w.t)), labels)
+    if (!runs.length) { label.push(''); return [p] }
+    let s = p.s
+    return runs.map((run, i) => {
+      const e = i < runs.length - 1 ? between(level, run.words.at(-1)!, runs[i + 1].words[0]) : p.e
+      const out = { s, e, words: run.words }
+      s = e
+      label.push(run.label)
+      return out
+    })
+  })
   const spoken = phrases.map((p, phrase) => {
+    if (label[phrase]) return [{ t: p.words.map((w) => w.t).join(' '), s: p.words[0].s, e: p.words.at(-1)!.e, n: label[phrase], parts: p.words, phrase, first: true, last: true, at: -1, match: false }]
     const words = p.words.filter((w) => plain(w.t))
-    return words.map((w, i): Spoken => ({ ...w, n: plain(w.t), phrase, first: !i, last: i === words.length - 1, at: -1, match: false }))
+    return words.map((w, i): Spoken => ({ ...w, n: plain(w.t), parts: [w], phrase, first: !i, last: i === words.length - 1, at: -1, match: false }))
   })
   const all = spoken.flat()
-  const tokens = script?.tokens ?? []
+  const tokens = (script?.sections ?? []).flatMap(({ time, name }, section) => [
+    ...(time ? [{ n: timeLabel(time), section, line: -1 }] : []),
+    ...(labels.names.has(nameLabel(name).slice(2)) ? [{ n: nameLabel(name), section, line: -1 }] : []),
+    ...script!.tokens.filter((t) => t.section === section && t.line >= 0),
+  ])
+  tokens.unshift(...(script?.tokens.filter((t) => t.section < 0) ?? []))
   const why = new Map<Spoken, Reason>()
   const off = new Set<number>()
   let kept = new Set<Spoken>()
@@ -180,12 +208,13 @@ export function findTakes(phrases: Phrase[], level: Float32Array, script: Script
     follow(all, tokens.map((t) => t.n))
     spoken.forEach((words, i) => { if (words.length && words.filter((w) => w.match).length < words.length * 0.4) off.add(i) })
     const on = all.filter((w) => !off.has(w.phrase))
-    kept = choose(on, tokens.length)
+    kept = choose(on, tokens.map((t) => t.n))
     for (const w of on) if (!kept.has(w)) why.set(w, 'retake')
   } else spoken.forEach((words, i) => { if (words.length) off.add(i) })
 
   for (const w of repeats(all.filter((w) => off.has(w.phrase)))) why.set(w, 'repeat')
   for (const i of off) {
+    if (label[i]) continue
     // A few words that only start a nearby line again are a false start, not something new.
     const near = [i - 2, i - 1, i + 1, i + 2].flatMap((k) => (spoken[k]?.length > spoken[i].length ? [spoken[k]] : []))
     if (spoken[i].length <= 6 && near.some((w) => spoken[i].every((x, k) => apart(x.n, w[k].n) < 0.6))) for (const w of spoken[i]) if (!why.has(w)) why.set(w, 'repeat')
@@ -194,6 +223,11 @@ export function findTakes(phrases: Phrase[], level: Float32Array, script: Script
     const dropped = !!before && why.has(before[before.length - 1])
     if ((spoken[i].length <= 14 && REMARK.test(line)) || (SLIP.test(line) && (dropped || tokens.length > 0)) || (tokens.length > 0 && dropped && spoken[i].length <= 8)) for (const w of spoken[i]) why.set(w, 'remark')
   }
+
+  // Whatever happened around it, one reading of every timestamp and section name stays: the last one.
+  const said = new Map<string, Spoken[]>()
+  for (const w of all) if (isLabel(w.n)) said.set(w.n, [...(said.get(w.n) ?? []), w])
+  for (const list of said.values()) if (list.every((w) => why.has(w))) why.delete(list.at(-1)!)
 
   const pieces: Piece[] = []
   phrases.forEach((p, i) => {
@@ -207,13 +241,16 @@ export function findTakes(phrases: Phrase[], level: Float32Array, script: Script
       const place = run.find((w) => w.match)
       const piece: Piece = {
         s: a ? pieces.at(-1)!.e : p.s, e: b < words.length ? between(level, words[b - 1], words[b]) : p.e,
-        words: run.map(({ t, s, e }) => ({ t, s, e })), cut: !!reason, reason, section: place ? tokens[place.at].section : -1,
+        words: run.flatMap((w) => w.parts.map(({ t, s, e }) => ({ t, s, e }))), cut: !!reason, reason, section: place ? tokens[place.at].section : -1,
       }
       if (!reason && tokens.length) {
-        if (off.has(i)) piece.check = 'off'
+        if (off.has(i)) { if (!label[i] || label[i].startsWith('#t')) piece.check = 'off' }
         else if (run.filter((w) => !w.match).length > run.length * 0.4) piece.check = 'unclear'
       }
       if (!reason && !piece.check && (a > 0 || b < words.length)) piece.check = 'join'
+      // The same goes for a cut right beside a timestamp.
+      const was = pieces.at(-1)
+      if (was && was.e === piece.s && was.cut !== piece.cut) { const stays = was.cut ? piece : was; stays.check ??= 'join' }
       pieces.push(piece)
       a = b
     }
