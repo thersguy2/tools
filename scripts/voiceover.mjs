@@ -121,6 +121,14 @@ export function checkTakes() {
 
   assert.equal(rejoin(cutAll('I need to get my mining level much higher for the next quest.', 'The quest requires 65 mining to start, so that is what we are training.'), level, null).filter((p) => p.cut).length, 1)
 
+  // A sentence cut off mid-flow still gets a full pause after a full stop, taken from the silence on the other side.
+  const flow = (end) => [{ s: 0, e: 2, words: [{ t: end, s: 0, e: 2 }], cut: false }, { s: 2, e: 4, words: [], cut: true }, { s: 5, e: 7, words: [{ t: 'Next', s: 5, e: 7 }], cut: false }]
+  for (const [end, gap] of [['done.', 0.5], ['well,', 0.35], ['and', 0.2]]) {
+    const [a, b] = keptRanges(flow(end), 0.5, 7)
+    assert.ok(Math.abs(a.e - 2 + 5 - b.s - gap) < 0.001, `${end} has a ${a.e - 2 + 5 - b.s} s pause`)
+    assert.ok(a.e <= 2 && b.s >= 4, 'cut speech leaked in')
+  }
+
   // An hour of speech is worked out quickly.
   const bits = ['ka', 'lo', 'mi', 'ten', 'ras', 'vo', 'shi', 'pul', 'ger', 'dan', 'fe']
   const word = (n) => bits[n % 11] + bits[Math.floor(n / 11) % 11] + bits[Math.floor(n / 121) % 11]

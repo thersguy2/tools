@@ -436,13 +436,28 @@ export const between = (level: Float32Array, a: Word, b: Word) => quietest(level
 
 /** What stays, with every pause shortened to `pause` seconds. Cut pieces never leak in. */
 export function keptRanges(pieces: Piece[], pause: number, length: number): (Range & { first: Piece })[] {
+  const before = pieces.map((p, i) => (i ? p.s - pieces[i - 1].e : p.s * 2))
+  const after = pieces.map((p, i) => (i < pieces.length - 1 ? pieces[i + 1].s - p.e : (length - p.e) * 2))
+  const lead = before.map((x) => Math.min(x / 2, pause * 0.4))
+  const tail = after.map((x) => Math.min(x / 2, pause * 0.6))
+  // A cut made mid-flow has no silence beside it, so the next line would come in too soon. The silence on the other side makes up for it.
+  let a = -1
+  pieces.forEach((p, b) => {
+    if (p.cut) return
+    if (a >= 0 && b > a + 1) {
+      const end = pieces[a].words.at(-1)?.t ?? ''
+      const want = pause * (/[.!?]["”')]*$/.test(end) ? 1 : /[,;:]["”')]*$/.test(end) ? 0.7 : 0.4)
+      const spare = (x: number, used: number) => Math.max(0, Math.min(want - tail[a] - lead[b], x - 0.08 - used))
+      lead[b] += spare(before[b], lead[b])
+      tail[a] += spare(after[a], tail[a])
+    }
+    a = b
+  })
   const out: (Range & { first: Piece })[] = []
   pieces.forEach((p, i) => {
     if (p.cut) return
-    const before = i ? p.s - pieces[i - 1].e : p.s * 2
-    const after = i < pieces.length - 1 ? pieces[i + 1].s - p.e : (length - p.e) * 2
-    const s = p.s - Math.min(before / 2, pause * 0.4)
-    const e = p.e + Math.min(after / 2, pause * 0.6)
+    const s = p.s - lead[i]
+    const e = p.e + tail[i]
     const last = out.at(-1)
     if (last && s - last.e < 0.02) last.e = e
     else out.push({ s: Math.max(0, s), e: Math.min(length, e), first: p })
