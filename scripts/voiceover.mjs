@@ -5,7 +5,7 @@ import { runnerImport } from 'vite'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const load = async (name) => (await runnerImport(`${root}src/voiceover/${name}.ts`, { root, configFile: false })).module
-const { findTakes, keptRanges, sectionMarkers, lengthOf } = await load('takes')
+const { findTakes, rejoin, keptRanges, sectionMarkers, lengthOf } = await load('takes')
 const { readScript, readBackup } = await load('script')
 const { findSpeech, measure } = await load('speech')
 const { buildWav, parseWav, readFrames } = await load('wav')
@@ -105,6 +105,21 @@ export function checkTakes() {
     // With no script to go by, a loosely reworded line is left in: losing a good line is worse than a spare take.
   ]) for (const text of heard.some((l) => l.startsWith('So the quest needs')) ? [LABELS] : [LABELS, '']) assert.deepEqual(kept(run(text, ...heard)), wanted.map((i) => heard[i]))
   assert.deepEqual(run(LABELS, 'So the quest needs you to have 65 mining first.').missing.includes(mine), false)
+
+  // Stopping mid-sentence and picking it up from the middle keeps the beginning, and only cuts what was said again.
+  const halves = [
+    [['Next up, because everybody hates training agility, I\'m gonna go to the easy desert diary for the experience lamps.', "I'm going to do the easy desert diary for the lamps.", "I'm going to do the easy desert diary for some easy lamps."], ['Next up, because everybody hates training agility,', "I'm going to do the easy desert diary for some easy lamps."]],
+    [['For three whole days I have been staring at this quest as the last thing I need to reach', 'as the last thing I needed to reach the next tier.'], ['For three whole days I have been staring at this quest', 'as the last thing I needed to reach the next tier.']],
+    [['Overall the part that excites me is how many new players joined, asked questions, or left really kind', 'or left really kind.', 'or left really kind comments on these videos.'], ['Overall the part that excites me is how many new players joined, asked questions,', 'or left really kind comments on these videos.']],
+  ]
+  for (const [heard, wanted] of halves) for (const text of [LABELS, '']) assert.deepEqual(kept(run(text, ...heard)), wanted)
+  // The same, when whole sentences were already cut: beginnings come back, a real retake stays cut.
+  const cutAll = (...lines) => say(...lines).map((p, i) => ({ ...p, section: -1, cut: i < lines.length - 1, ...(i < lines.length - 1 && { reason: 'retake' }) }))
+  for (const [heard, wanted] of halves) assert.deepEqual(rejoin(cutAll(...heard), level, null).filter((p) => !p.cut).map((p) => p.words.map((w) => w.t).join(' ')), wanted)
+  assert.equal(rejoin(cutAll("I've packed runes for the shield, my puzzle box and a spare cape,", 'my trusty sword so that I hit harder, and some potions.'), level, null).filter((p) => p.cut).length, 0)
+  assert.equal(rejoin(cutAll(quest, 'So the quest needs you to have 65 mining first.'), level, null).filter((p) => p.cut).length, 1)
+
+  assert.equal(rejoin(cutAll('I need to get my mining level much higher for the next quest.', 'The quest requires 65 mining to start, so that is what we are training.'), level, null).filter((p) => p.cut).length, 1)
 
   // An hour of speech is worked out quickly.
   const bits = ['ka', 'lo', 'mi', 'ten', 'ras', 'vo', 'shi', 'pul', 'ger', 'dan', 'fe']

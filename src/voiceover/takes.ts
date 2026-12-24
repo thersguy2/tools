@@ -7,7 +7,7 @@ export type Word = { t: string; s: number; e: number }
 export type Phrase = Range & { words: Word[] }
 export type Reason = 'retake' | 'repeat' | 'remark' | 'noise'
 /** One row of the transcript. `check` says why a kept piece deserves a listen. */
-export type Piece = Range & { words: Word[]; cut: boolean; reason?: Reason; check?: 'off' | 'join' | 'unclear' | 'twice'; section: number }
+export type Piece = Range & { words: Word[]; cut: boolean; reason?: Reason; check?: 'off' | 'join' | 'unclear' | 'twice' | 'once'; section: number }
 export type Result = { pieces: Piece[]; missing: string[] }
 
 /** `parts` are the words heard. A spoken timestamp such as "four ten" is one Spoken with two parts. */
@@ -321,7 +321,114 @@ export function findTakes(heard: Phrase[], level: Float32Array, script: Script |
       if (!names.some((_, from) => from % 3 === 0 && saidIn(words, names, from, size) >= 0.5)) missing.push(line.text)
     })
   }
-  return { pieces, missing }
+  return { pieces: rejoin(pieces, level, script), missing }
+}
+
+const plainly = (words: Word[]): string[] => words.map((w) => plain(w.t))
+const load = (words: string[]) => words.reduce((n, w) => n + weight(w), 0)
+const alike = (a?: string, b?: string) => !!a && !!b && apart(a, b) < 0.6
+
+/** Where in a line the next kept words pick it up again: 0 for a restart from the top, -1 if they don't. */
+function pickup(line: string[], next: string[]) {
+  let best = -1
+  let most = 0
+  for (let i = 0; i < line.length - 1; i++) {
+    for (let r = 0; r <= 2 && r < next.length; r++) {
+      if (!alike(line[i], next[r])) continue
+      let run = 1
+      while (alike(line[i + run], next[r + run])) run++
+      // The same few words, or nearly the same ones in the same order.
+      const start = next.slice(r, r + 6)
+      let row = new Array<number>(start.length + 1).fill(0)
+      for (const x of line.slice(i, i + 9)) {
+        const now = [0]
+        start.forEach((n, j) => now.push(Math.max(alike(x, n) ? row[j] + weight(n) : 0, row[j + 1], now[j])))
+        row = now
+      }
+      const same = row[start.length]
+      const near = start.length >= 4 && same >= 1.4 && same / load(start) >= 0.6
+      if (run < 3 && !(run === 2 && load(line.slice(i, i + 2)) >= 1.2) && !near) continue
+      const score = run + (near ? same / load(start) * 3 : 0) - r * 0.5
+      if (i <= 2 && score >= 2) return 0
+      // "it's good to unlock", then "it's gonna unlock": the restart began a little before the words that match.
+      const early = r ? line.slice(Math.max(0, i - r - 3), i).findIndex((x) => alike(x, next[0])) : -1
+      if (score > most) { most = score; best = early < 0 ? i : Math.max(0, i - r - 3) + early }
+    }
+  }
+  return best
+}
+
+/** The most of a line that is said in one stretch of the words given. */
+const heardIn = (line: string[], words: string[]) => {
+  const size = Math.ceil(line.length * 1.5) + 4
+  let most = 0
+  for (let from = 0; from < words.length; from++) most = Math.max(most, saidIn(line, words, from, size))
+  return most
+}
+
+/**
+ * Makes sure no words are lost. People often stop mid-sentence and pick it up from the middle, so only the part that was said
+ * again may go. With `trim`, a kept line also loses an ending that was said again straight after: "Because everyone hates agility, I'll do the diary. I'll do the easy diary." keeps its first half.
+ */
+export function rejoin(pieces: Piece[], level: Float32Array, script: Script | null, trim = true): Piece[] {
+  const labels = labelsOf(script)
+  const units = pieces.flatMap((p) => {
+    const runs = splitLabels(p.words, labels)
+    if (!p.words.length || (runs.length === 1 && runs[0].label)) return [{ p, words: p.words, fixed: true }]
+    const out: { p: Piece; words: Word[]; fixed: boolean }[] = []
+    let from = 0
+    p.words.forEach((w, i) => { if (i === p.words.length - 1 || /[.!?]["”')]*$/.test(w.t)) { out.push({ p, words: p.words.slice(from, i + 1), fixed: false }); from = i + 1 } })
+    return out
+  })
+  type Part = { words: Word[]; cut: boolean; reason?: Reason; check?: Piece['check'] }
+  const parts: Part[][] = []
+  let next: string[] = []
+  for (let i = units.length - 1; i >= 0; i--) {
+    const { p, words, fixed } = units[i]
+    const as = (cut: boolean, reason = p.reason, check = p.check): Part => ({ words, cut, reason: cut ? reason : undefined, check: cut ? undefined : check })
+    let out = [as(p.cut)]
+    const line = plainly(words)
+    if (!fixed && line.length >= 4) {
+      const ahead = next.slice(0, 90)
+      const k = pickup(line, next)
+      const lead = line.slice(0, Math.max(0, k))
+      const whole = lead.length >= 4 && load(lead) >= 2.5 && heardIn(lead, ahead) < 0.5
+      if (p.cut && p.reason === 'retake' && load(line) >= 1.4) {
+        // Without trimming, a beginning that repeats the line kept before it would be heard twice.
+        const last = units.slice(0, i).findLast((u) => !u.p.cut && !u.fixed)
+        if (whole && !trim && last && pickup(plainly(last.words), lead) >= 0) { /* stays cut */ }
+        else if (whole) out = [{ ...as(false), words: words.slice(0, k) }, { ...as(true), words: words.slice(k) }]
+        else if (k < 0 && load(line) >= 2.5 && heardIn(line, ahead) < 0.18) {
+          const before = units.slice(Math.max(0, i - 4), i).flatMap((u) => (u.p.cut || u.fixed ? [] : plainly(u.words)))
+          if (heardIn(line, before) < 0.5) out = [as(false, undefined, 'once')]
+        }
+      } else if (trim && !p.cut && whole && line.length - k >= 4 && saidIn(line.slice(k), next, 0, Math.ceil((line.length - k) * 1.5) + 4) >= 0.5) {
+        out = [{ ...as(false), words: words.slice(0, k) }, { ...as(true, 'retake'), words: words.slice(k) }]
+      }
+    }
+    if (!fixed) next = [...out.filter((x) => !x.cut).flatMap((x) => plainly(x.words)), ...next].slice(0, 200)
+    parts[i] = out
+  }
+  // Back to pieces: parts of one piece that ended up the same stay together.
+  const out: Piece[] = []
+  let i = 0
+  for (const p of pieces) {
+    const mine: Part[] = []
+    for (; i < units.length && units[i].p === p; i++) for (const x of parts[i]) {
+      const was = mine.at(-1)
+      if (was && was.cut === x.cut && was.reason === x.reason && was.check === x.check) was.words = [...was.words, ...x.words]
+      else mine.push({ ...x })
+    }
+    let s = p.s
+    mine.forEach((x, k) => {
+      const e = k < mine.length - 1 ? between(level, x.words.at(-1)!, mine[k + 1].words[0]) : p.e
+      const { reason: _, check: __, ...rest } = p
+      const check = x.check ?? (!x.cut && mine.length > 1 ? 'join' : undefined)
+      out.push({ ...rest, s, e, words: x.words, cut: x.cut, ...(x.reason && { reason: x.reason }), ...(check && { check }) })
+      s = e
+    })
+  }
+  return out
 }
 
 /** The best moment to cut between two words said without a pause. */

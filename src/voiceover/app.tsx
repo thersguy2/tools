@@ -24,7 +24,7 @@ type Busy = { text: string; done: number; stop?: () => void }
 
 const MODELS: [string, string][] = [['onnx-community/whisper-base.en_timestamped', 'Faster'], ['onnx-community/whisper-small.en_timestamped', 'More accurate, slower']]
 const WHY = { retake: 'Retake', repeat: 'Said again', remark: 'Not for the video', noise: 'No words' }
-const CHECK = { off: 'Not in the script', join: 'Listen to the join', unclear: 'Differs from the script', twice: 'May be said twice' }
+const CHECK = { off: 'Not in the script', join: 'Listen to the join', unclear: 'Differs from the script', twice: 'May be said twice', once: 'Not said again later' }
 
 const clock = (s: number, fine = false) => {
   const t = fine ? Math.floor(s * 10) / 10 : Math.round(s)
