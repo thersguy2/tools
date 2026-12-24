@@ -92,6 +92,20 @@ export function checkTakes() {
   assert.deepEqual(kept(run(LABELS, '3:20 The quest requires', `3:20 ${mine}`)), ['3:20', mine])
   assert.deepEqual(kept(run('', 'Intro', 'So today we are going to the', 'So today we are going to the Abyss.', '3:20', 'It has runes.', 'Outro')), ['Intro', 'So today we are going to the Abyss.', '3:20', 'It has runes.', 'Outro'])
 
+  // The last complete take wins, however it was worded, and what was only said once stays.
+  const quest = 'The quest requires 65 mining to start.'
+  for (const [heard, wanted] of [
+    [[quest, 'So the quest needs you to have 65 mining first.'], [1]],
+    [['So the quest needs you to have 65 mining first.', quest], [1]],
+    [[quest, 'The quest requires 65 mining to start, and that took me ages.'], [1]],
+    [[quest, 'Which honestly is a pretty steep ask for a new account.', 'Which honestly is quite a steep ask for a brand new account.'], [0, 2]],
+    [[quest, 'That is a lot of rocks.', 'Okay so this quest requires 65 mining.', 'And that is a whole lot of rocks to click.'], [2, 3]],
+    [['Now the next big thing on the', 'Now the next big thing for us is fishing.'], [1]],
+    [[quest, 'So while we train that, I went fishing for an hour.', 'The fish sold for more than I expected.'], [0, 1, 2]],
+    // With no script to go by, a loosely reworded line is left in: losing a good line is worse than a spare take.
+  ]) for (const text of heard.some((l) => l.startsWith('So the quest needs')) ? [LABELS] : [LABELS, '']) assert.deepEqual(kept(run(text, ...heard)), wanted.map((i) => heard[i]))
+  assert.deepEqual(run(LABELS, 'So the quest needs you to have 65 mining first.').missing.includes(mine), false)
+
   // An hour of speech is worked out quickly.
   const bits = ['ka', 'lo', 'mi', 'ten', 'ras', 'vo', 'shi', 'pul', 'ger', 'dan', 'fe']
   const word = (n) => bits[n % 11] + bits[Math.floor(n / 11) % 11] + bits[Math.floor(n / 121) % 11]

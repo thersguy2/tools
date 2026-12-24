@@ -7,14 +7,14 @@ export type Word = { t: string; s: number; e: number }
 export type Phrase = Range & { words: Word[] }
 export type Reason = 'retake' | 'repeat' | 'remark' | 'noise'
 /** One row of the transcript. `check` says why a kept piece deserves a listen. */
-export type Piece = Range & { words: Word[]; cut: boolean; reason?: Reason; check?: 'off' | 'join' | 'unclear'; section: number }
+export type Piece = Range & { words: Word[]; cut: boolean; reason?: Reason; check?: 'off' | 'join' | 'unclear' | 'twice'; section: number }
 export type Result = { pieces: Piece[]; missing: string[] }
 
 /** `parts` are the words heard. A spoken timestamp such as "four ten" is one Spoken with two parts. */
 type Spoken = Word & { n: string; parts: Word[]; phrase: number; first: boolean; last: boolean; at: number; match: boolean }
 
 const REMARK = /\b(try (that|this|it) again|(do|say|start|redo|read) (that|this|it)( line| part| one)? (again|over)|start(ing)? over|one more time|from the top|let me (redo|restart|retry|start)|take (two|three|four|\d+)|scratch that|messed (that|it) up|screwed (that|it) up|cut that)\b/i
-const SLIP = /^\W*(sorry|oops|whoops|ugh|argh|damn( it)?|shit|fuck|crap|god|no|nope|okay|ok|um+|uh+|er+|again)\W*$/i
+const SLIP = /^\W*(sorry|oops|whoops|ugh|argh|damn( it)?|shit|fuck|crap|god|no|nope|wait|hang on|hold on|okay|ok|um+|uh+|er+|again)(\W+(sorry|no|wait|okay|ok|um+|uh+|er+|again))*\W*$/i
 
 /** 0 for the same word, 1 for a different one. Near misses count, because names are often misheard. */
 function apart(a: string, b: string) {
@@ -88,54 +88,102 @@ function follow(words: Spoken[], script: string[]) {
   }
 }
 
-/** Picks the words that read the script once, start to finish: the cleanest takes, and the later one when it's close. */
-function choose(words: Spoken[], script: string[]) {
-  const length = script.length
-  const N = words.length
-  const keep = new Set<Spoken>()
-  if (!N) return keep
-  const final = new Map<number, number>()
-  words.forEach((w, i) => { if (w.match) final.set(w.at, i) })
-  const best = new Float64Array(N)
-  const back = new Int32Array(N).fill(-1)
-  // Going without a timestamp costs more than any awkward join, so it stays even when the line after it was fluffed.
-  const upTo = new Float64Array(length + 1)
-  script.forEach((n, i) => { upTo[i + 1] = upTo[i] + (isLabel(n) ? 4 : 1) })
-  const missed = (a: number, b: number) => (b > a + 1 ? upTo[b] - upTo[a + 1] : 0)
-  for (let i = 0; i < N; i++) {
-    const w = words[i]
-    const own = w.match ? (final.get(w.at)! > i ? 0.12 : 0) : 0.6
-    const entry = w.first ? 0 : 0.8
-    let low = missed(-1, w.at) + entry
-    let how = -1
-    if (i) {
-      const b = words[i - 1]
-      const again = w.match && w.at <= b.at ? b.at - w.at + 2 : 0
-      const next = best[i - 1] + missed(b.at, w.at) + again
-      if (next <= low) { low = next; how = i - 1 }
+const SMALL = new Set('a an the and or but so then to of in on at for with from by as is are was were be been am im its it that this these those there here i you we he she they me my our your us them his her their do does did have has had will would can could just really very actually basically like well now okay if not what which who how when gonna going get got one also about out up into all some more'.split(' '))
+const weight = (n: string) => (SMALL.has(n) ? 0.2 : 1)
+const heavy = (words: Spoken[]) => words.reduce((n, w) => n + weight(w.n), 0)
+
+/**
+ * How much of a line is said in the stretch that starts at each later word, from 0 to 1. Half of it is which words come back,
+ * half is whether they come back in order, so a reworded take scores high and a new line about the same thing scores lower.
+ */
+function saidIn(line: string[], later: string[], from: number, size: number) {
+  let total = 0
+  let found = 0
+  let row = new Array<number>(size + 1).fill(0)
+  const used = new Uint8Array(size)
+  const long = Math.min(size, later.length - from)
+  for (const n of line) {
+    const w = weight(n)
+    total += w
+    const next = [0]
+    let spot = -1
+    for (let j = 0; j < long; j++) {
+      const same = apart(n, later[from + j]) < 0.6
+      if (same && spot < 0 && !used[j]) spot = j
+      next.push(Math.max(same ? row[j] + w : 0, row[j + 1], next[j]))
     }
-    if (w.match) {
-      for (let j = i - 2; j >= 0; j--) {
-        const b = words[j]
-        if (b.at >= w.at) continue
-        const total = best[j] + missed(b.at, w.at) + 0.3 + entry + (b.last ? 0 : 0.8)
-        if (total < low) { low = total; how = j }
-      }
-    }
-    best[i] = low + own
-    back[i] = how
+    if (spot >= 0) { used[spot] = 1; found += w }
+    row = next
   }
-  let end = 0
-  let low = Infinity
-  for (let i = 0; i < N; i++) {
-    const total = best[i] + missed(words[i].at, length) + (words[i].last ? 0 : 0.8)
-    if (total <= low) { low = total; end = i }
-  }
-  for (let i = end; i >= 0; i = back[i]) keep.add(words[i])
-  return keep
+  return total ? (found + row[long]) / 2 / total : 0
 }
 
-/** With no script: words that are said again straight afterwards. Returns the earlier attempts. */
+/** True when two stretches are clearly different lines of the script, however alike they sound. */
+function differ(a: Spoken[], b: Spoken[]) {
+  const A = a.filter((w) => w.match)
+  const B = b.filter((w) => w.match)
+  if (A.length < Math.max(2, a.length * 0.6) || B.length < Math.max(2, b.length * 0.6)) return false
+  const at = new Set(B.map((w) => w.at))
+  return A.filter((w) => at.has(w.at)).length < A.length * 0.2
+}
+
+/**
+ * The last complete take wins, however it was worded. `units` are sentences, or parts of one with a pause around them.
+ * Gives the reason to cut each word, and the units that may have been said again.
+ */
+function lastTakes(units: Spoken[][]) {
+  const why = new Map<Spoken, Reason>()
+  const twice = new Set<Spoken>()
+  const open = (u: Spoken[]) => !isLabel(u[0].n)
+  const flat = units.flat()
+  const place = new Map(flat.map((w, i) => [w, i]))
+  // A start that was given up on, straight after a take that has the whole line.
+  units.forEach((u, i) => {
+    if (!open(u) || why.has(u[0])) return
+    for (const k of [i - 1, i - 2]) {
+      const full = units[k]
+      if (!full || !open(full) || full.length <= u.length || why.has(full[0]) || differ(full, u)) continue
+      if (k < i - 1 && u.length < 3) continue
+      if (!u.every((w, j) => apart(w.n, full[j].n) < 0.6)) continue
+      const after = flat[place.get(u.at(-1)!)! + 1]
+      if (after && [0, 1].some((d) => full[u.length + d] && apart(after.n, full[u.length + d].n) < 0.6)) continue
+      u.forEach((w) => why.set(w, 'repeat'))
+      break
+    }
+  })
+  for (const w of repeats(flat.filter((w) => !why.has(w)))) why.set(w, 'retake')
+  const gone = (u: Spoken[]) => u.every((w) => why.has(w))
+  // From the end backwards: what is said again later goes. Starts that were given up on never count as a later take.
+  const later = flat.filter((w) => !isLabel(w.n) && why.get(w) !== 'repeat')
+  const names = later.map((w) => w.n)
+  const index = new Map(later.map((w, i) => [w, i]))
+  const starts = later.flatMap((w, i) => (w.first || (i && /[.!?,;:]["”')]*$/.test(later[i - 1].t)) ? [i] : []))
+  for (const u of units) {
+    if (!open(u) || gone(u) || heavy(u) < 1.4) continue
+    const line = u.map((w) => w.n)
+    const end = index.get(u.at(-1)!)! + 1
+    const size = Math.ceil(line.length * 1.5) + 4
+    const mine = new Set(u.filter((w) => w.match).map((w) => w.at))
+    // Enough of the words that matter are on the script to know which line this is.
+    const sure = mine.size > 1 && heavy(u.filter((w) => w.match)) >= heavy(u) * 0.5
+    let near = 0
+    for (const from of starts) {
+      if (from < end) continue
+      const away = from - end
+      const again = later.slice(from, from + size)
+      const same = sure && again.filter((w) => w.match && mine.has(w.at)).length >= mine.size * 0.5
+      if (away > 250 && !same) { if (!mine.size) break; continue }
+      if (differ(u, later.slice(from, from + line.length))) continue
+      const score = saidIn(line, names, from, size)
+      if (score >= (same ? 0.5 : away < 40 ? 0.64 : 0.78)) { u.forEach((w) => { if (!why.has(w)) why.set(w, 'retake') }); break }
+      if (away < 40) near = Math.max(near, score)
+    }
+    if (!why.has(u[0]) && near >= 0.4 && heavy(u) >= 2) twice.add(u[0])
+  }
+  return { why, twice }
+}
+
+/** Words that are said again straight afterwards. Returns the earlier attempts. */
 function repeats(words: Spoken[]) {
   const out = new Set<Spoken>()
   const same = (a?: Spoken, b?: Spoken) => !!a && !!b && apart(a.n, b.n) < 0.6
@@ -146,6 +194,7 @@ function repeats(words: Spoken[]) {
       if (!same(words[i], words[j]) || (len > 1 && !same(words[i + 1], words[j + 1]))) continue
       // "...for you. Ask what you. Ask what you can": the repeat starts at "Ask", not at the first "you".
       if (!words[j].first && words.slice(i + 1, j).some((w) => w.first)) continue
+      if (differ(words.slice(i, j), words.slice(j, j + len))) continue
       let k = 0
       while (k < len && same(words[i + k], words[j + k])) k++
       const pause = words[j].first
@@ -200,34 +249,36 @@ export function findTakes(heard: Phrase[], level: Float32Array, script: Script |
     ...script!.tokens.filter((t) => t.section === section && t.line >= 0),
   ])
   tokens.unshift(...(script?.tokens.filter((t) => t.section < 0) ?? []))
-  const why = new Map<Spoken, Reason>()
   const off = new Set<number>()
-  let kept = new Set<Spoken>()
-
   if (tokens.length && all.length) {
     follow(all, tokens.map((t) => t.n))
     spoken.forEach((words, i) => { if (words.length && words.filter((w) => w.match).length < words.length * 0.4) off.add(i) })
-    const on = all.filter((w) => !off.has(w.phrase))
-    kept = choose(on, tokens.map((t) => t.n))
-    for (const w of on) if (!kept.has(w)) why.set(w, 'retake')
   } else spoken.forEach((words, i) => { if (words.length) off.add(i) })
 
-  for (const w of repeats(all.filter((w) => off.has(w.phrase)))) why.set(w, 'repeat')
-  for (const i of off) {
-    if (label[i]) continue
-    // A few words that only start a nearby line again are a false start, not something new.
-    const near = [i - 2, i - 1, i + 1, i + 2].flatMap((k) => (spoken[k]?.length > spoken[i].length ? [spoken[k]] : []))
-    if (spoken[i].length <= 6 && near.some((w) => spoken[i].every((x, k) => apart(x.n, w[k].n) < 0.6))) for (const w of spoken[i]) if (!why.has(w)) why.set(w, 'repeat')
+  // Remarks go first, so they never come between two takes.
+  const remarks = new Set<Spoken>()
+  spoken.forEach((words, i) => {
     const line = phrases[i].words.map((w) => w.t).join(' ')
-    const before = spoken.slice(0, i).findLast((w) => w.length)
-    const dropped = !!before && why.has(before[before.length - 1])
-    if ((spoken[i].length <= 14 && REMARK.test(line)) || (SLIP.test(line) && (dropped || tokens.length > 0)) || (tokens.length > 0 && dropped && spoken[i].length <= 8)) for (const w of spoken[i]) why.set(w, 'remark')
-  }
+    if (words.length && !label[i] && off.has(i) && ((words.length <= 14 && REMARK.test(line)) || (tokens.length > 0 && SLIP.test(line)))) words.forEach((w) => remarks.add(w))
+  })
+  const units = spoken.flatMap((words) => {
+    const out: Spoken[][] = []
+    let unit: Spoken[] = []
+    for (const w of words) if (!remarks.has(w)) { unit.push(w); if (w.last || /[.!?]["”')]*$/.test(w.t)) { out.push(unit); unit = [] } }
+    return unit.length ? [...out, unit] : out
+  })
+  const { why, twice } = lastTakes(units)
+  for (const w of remarks) why.set(w, 'remark')
 
-  // Whatever happened around it, one reading of every timestamp and section name stays: the last one.
-  const said = new Map<string, Spoken[]>()
-  for (const w of all) if (isLabel(w.n)) said.set(w.n, [...(said.get(w.n) ?? []), w])
-  for (const list of said.values()) if (list.every((w) => why.has(w))) why.delete(list.at(-1)!)
+  // One reading of every timestamp and section name always stays. An earlier one goes if nothing between the two is kept.
+  const said = new Map<string, number>()
+  all.forEach((w, i) => {
+    if (!isLabel(w.n)) return
+    why.delete(w)
+    const before = said.get(w.n)
+    if (before !== undefined && all.slice(before + 1, i).every((x) => why.has(x))) why.set(all[before], 'retake')
+    said.set(w.n, i)
+  })
 
   const pieces: Piece[] = []
   phrases.forEach((p, i) => {
@@ -245,7 +296,7 @@ export function findTakes(heard: Phrase[], level: Float32Array, script: Script |
       }
       if (!reason && tokens.length) {
         if (off.has(i)) { if (!label[i] || label[i].startsWith('#t')) piece.check = 'off' }
-        else if (run.filter((w) => !w.match).length > run.length * 0.4) piece.check = 'unclear'
+        if (run.some((w) => twice.has(w))) piece.check = 'twice'
       }
       if (!reason && !piece.check && (a > 0 || b < words.length)) piece.check = 'join'
       // The same goes for a cut right beside a timestamp.
@@ -258,10 +309,16 @@ export function findTakes(heard: Phrase[], level: Float32Array, script: Script |
 
   const missing: string[] = []
   if (script && tokens.length && all.length) {
-    const got = new Set([...kept].filter((w) => w.match).map((w) => w.at))
+    const kept = all.filter((w) => !why.has(w) && !isLabel(w.n))
+    const names = kept.map((w) => w.n)
+    const got = new Set(kept.filter((w) => w.match).map((w) => w.at))
     script.lines.forEach((line, i) => {
       const mine = tokens.flatMap((t, at) => (t.line === i ? [at] : []))
-      if (mine.filter((at) => got.has(at)).length < mine.length * 0.5) missing.push(line.text)
+      if (mine.filter((at) => got.has(at)).length >= mine.length * 0.5) return
+      // Said in other words still counts as said.
+      const words = mine.map((at) => tokens[at].n)
+      const size = Math.ceil(words.length * 1.5) + 4
+      if (!names.some((_, from) => from % 3 === 0 && saidIn(words, names, from, size) >= 0.5)) missing.push(line.text)
     })
   }
   return { pieces, missing }
