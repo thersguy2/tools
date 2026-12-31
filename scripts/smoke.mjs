@@ -191,7 +191,7 @@ try {
   await shot('voiceover-dark')
   await page.getByRole('button', { name: 'Light mode' }).click()
 
-  // Script desk hands a script over in the link, which then leaves the address bar.
+  // Launchpad hands a script over in the link, which then leaves the address bar.
   const packed = deflateRawSync('# Ep 5 “café”\n\n## 4:10 | Mining\nScript:\nHello there.\n').toString('base64url')
   await page.goto('about:blank')
   await page.goto(`${site}voiceover-trimmer/#script=${packed}`)

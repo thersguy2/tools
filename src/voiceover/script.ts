@@ -11,7 +11,7 @@ export function plain(word: string) {
 }
 
 /**
- * Reads plain text, or what Script desk copies ("## 4:10 | Mining", then "Notes:", then "Script:").
+ * Reads plain text, or what Launchpad copies ("## 4:10 | Mining", then "Notes:", then "Script:").
  * Notes, headings and [cues] are never spoken, so they are left out.
  */
 export function readScript(text: string): Script {
@@ -45,7 +45,7 @@ export function readScript(text: string): Script {
   return out
 }
 
-/** Script desk opens this page with the script packed after "#script=" (deflated, then base64url). It never reaches a server. */
+/** Launchpad opens this page with the script packed after "#script=" (deflated, then base64url). It never reaches a server. */
 export async function readLink(hash: string): Promise<string | null> {
   const packed = hash.match(/^#script=([\w-]+)$/)?.[1]
   if (!packed) return null
@@ -53,7 +53,7 @@ export async function readLink(hash: string): Promise<string | null> {
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
 }
 
-/** Script desk's backup file holds every script. Turns each one into the text that "Copy as text" gives. */
+/** Launchpad's backup file holds every script. Turns each one into the text that "Copy as text" gives. */
 export function readBackup(json: string): { title: string; text: string }[] {
   const data = JSON.parse(json) as { scripts?: { title?: string; sections?: { t?: string; h?: string; x?: string }[] }[] }
   if (!Array.isArray(data.scripts)) return []

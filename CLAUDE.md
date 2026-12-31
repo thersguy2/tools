@@ -24,7 +24,7 @@ The voiceover trimmer (`src/voiceover/`) remembers each recording's transcript a
 
 - The owner wants it unlisted: keep `hidden: true` in `src/tools.ts` and `noindex` on its page.
 - Keep its IndexedDB names: database `voiceover-trimmer`, store `s`, key `file name|size`. `Saved` in `saved.ts` is the format; new fields need a default.
-- `readScript` reads what Script desk's "Copy as text" gives (`## 4:10 | Name`, `Notes:`, `Script:`), and `readBackup` its backup file. Its "Trim the voiceover" link opens this page with `#script=` (`readLink`), so keep that and the page's address working. Script desk is a private Claude artifact: never copy its code or scripts here.
+- `readScript` reads what Launchpad's (once called Script desk) "Copy as text" gives (`## 4:10 | Name`, `Notes:`, `Script:`), and `readBackup` its backup file. Its "Trim the voiceover" link opens this page with `#script=` (`readLink`), so keep that and the page's address working. Launchpad is a private Claude artifact: never copy its code or scripts here.
 - Timestamps and section names said out loud ("3:20", "intro", "outro") are always kept (`labels.ts`): the owner reads them out for their editor.
 - The owner improvises and rewords, and their last complete take is usually the best, so that one is kept over a more word-for-word one (`lastTakes`). Being off script is never a reason to cut.
 - They often stop mid-sentence and pick it up from the middle. Only the part said again may be cut; the beginning always stays (`rejoin`).

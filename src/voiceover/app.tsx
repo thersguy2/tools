@@ -138,7 +138,7 @@ export function App() {
         setScript(text)
         setBackup([])
         toast(`Script ready: ${readScript(text).title || 'Untitled'}`)
-      } catch { toast('The script didn’t come through. Copy it in Script desk and paste it here.') }
+      } catch { toast('The script didn’t come through. Copy it in Launchpad and paste it here.') }
     }
     void take()
     addEventListener('hashchange', take)
@@ -266,7 +266,7 @@ export function App() {
       if (!all.length) throw new Error()
       setBackup(all)
       setScript(all[0].text)
-    } catch { toast('That isn’t a Script desk backup.') }
+    } catch { toast('That isn’t a Launchpad backup.') }
   }
 
   const base = take?.file.name.replace(/\.\w+$/, '') ?? ''
@@ -346,7 +346,7 @@ export function App() {
             <Card className="space-y-3">
               <CardTitle>Retakes</CardTitle>
               <Label htmlFor="script">Script (optional, but it finds far more)</Label>
-              <textarea id="script" value={script} onChange={(e) => setScript(e.target.value)} rows={7} placeholder="Paste your script. In Script desk, use More, then Copy as text." className="block w-full resize-y rounded-lg border-2 border-input bg-secondary px-3 py-2 text-base text-secondary-foreground outline-none placeholder:text-muted-foreground hover:border-gold focus-visible:border-gold focus-visible:outline-2 focus-visible:outline-ring" />
+              <textarea id="script" value={script} onChange={(e) => setScript(e.target.value)} rows={7} placeholder="Paste your script. In Launchpad, use More, then Copy as text." className="block w-full resize-y rounded-lg border-2 border-input bg-secondary px-3 py-2 text-base text-secondary-foreground outline-none placeholder:text-muted-foreground hover:border-gold focus-visible:border-gold focus-visible:outline-2 focus-visible:outline-ring" />
               {backup.length > 1 && (
                 <Select value={script} onValueChange={setScript}>
                   <SelectTrigger aria-label="Script from the backup"><SelectValue placeholder="Choose a script" /></SelectTrigger>
